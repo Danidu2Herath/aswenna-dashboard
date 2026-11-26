@@ -163,7 +163,7 @@ const farmers: User[] = FARMER_NAMES.map((name, i) => {
   const tier = (i % 7 === 0 ? 2 : i % 3 === 0 ? 1 : 0) as Tier;
   // A handful of farmers have not consented to individual data sharing,
   // and two accounts are deactivated.
-  const consentGiven = !(i === 2 || i === 9 || i === 17 || i === 23);
+  const consentGiven = !(i === 2 || i === 4 || i === 9 || i === 17 || i === 20 || i === 23);
   const status = i === 13 || i === 26 ? 'deactivated' : 'active';
   return {
     id: `user-farmer-${i + 1}`,
