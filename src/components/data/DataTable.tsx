@@ -124,7 +124,7 @@ export function DataTable<T>({
                         <button
                           onClick={() => toggleSort(col.key)}
                           className={cn(
-                            'hover:text-text inline-flex items-center gap-1 transition-colors duration-200',
+                            'hover:text-text inline-flex items-center gap-1 text-xs tracking-wide uppercase transition-colors duration-200',
                             col.align === 'right' && 'flex-row-reverse',
                           )}
                         >

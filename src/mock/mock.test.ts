@@ -59,6 +59,26 @@ describe('mock data', () => {
     expect(diagnoses.some((d) => d.confidence >= 0.7)).toBe(true);
   });
 
+  it('never reports a battery outside 0 to 100 percent', () => {
+    devices.forEach((d) => {
+      expect(d.batteryPercent).toBeGreaterThanOrEqual(0);
+      expect(d.batteryPercent).toBeLessThanOrEqual(100);
+      d.readings.forEach((r) => {
+        expect(r.batteryPercent, `${d.serial} reading at ${r.at}`).toBeGreaterThanOrEqual(0);
+        expect(r.batteryPercent).toBeLessThanOrEqual(100);
+      });
+    });
+  });
+
+  it('ends each battery history at the device’s current level', () => {
+    devices
+      .filter((d) => d.readings.length > 0)
+      .forEach((d) => {
+        const latest = d.readings[d.readings.length - 1];
+        expect(latest.batteryPercent, d.serial).toBe(d.batteryPercent);
+      });
+  });
+
   it('covers every device type and every lifecycle state', () => {
     ['soil-node', 'weather-station', 'handheld-probe', 'gateway'].forEach((t) =>
       expect(devices.some((d) => d.type === t)).toBe(true),

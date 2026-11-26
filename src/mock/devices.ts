@@ -12,13 +12,19 @@ const PREFIX: Record<DeviceType, string> = {
   gateway: 'GW',
 };
 
+/**
+ * Readings run oldest to newest and drain towards `battery`, which is the
+ * device's current level — so the last point on the chart matches the badge.
+ */
 function readingsFor(type: DeviceType, battery: number, signal: number, count: number): Reading[] {
+  const drainPerReading = 0.6;
   return range(count)
     .map((i) => {
-      const drift = i * 0.35;
+      const stepsBack = count - 1 - i;
+      const level = Math.max(0, Math.min(100, battery + stepsBack * drainPerReading));
       const base: Reading = {
-        at: daysAgo(count - i, 6),
-        batteryPercent: Math.min(100, round(battery + drift, 0)),
+        at: daysAgo(count - 1 - i, 6),
+        batteryPercent: i === count - 1 ? battery : Math.round(level),
         signalDbm: Math.round(signal + (rng() * 6 - 3)),
       };
       if (type === 'soil-node') {
@@ -31,8 +37,7 @@ function readingsFor(type: DeviceType, battery: number, signal: number, count: n
         base.soilMoisture = round(20 + rng() * 15, 1);
       }
       return base;
-    })
-    .reverse();
+    });
 }
 
 const activatedLands = lands.slice(0, 22);
@@ -57,7 +62,7 @@ const activated: Device[] = activatedLands.map((land, i) => {
     signalDbm: signal,
     lastSeen: silent ? daysAgo(4 + (i % 6)) : daysAgo(0, -(i % 10)),
     firmware: `1.${4 + (i % 3)}.2`,
-    readings: readingsFor(type, battery - 10, signal, 14),
+    readings: readingsFor(type, battery, signal, 14),
     maintenanceTasks:
       battery < 20 || silent
         ? [
@@ -136,7 +141,7 @@ const faulty: Device[] = range(5).map((i) => {
     signalDbm: -112 - i,
     lastSeen: daysAgo(11 + i * 3),
     firmware: '1.3.0',
-    readings: readingsFor(type, 10, -108, 6),
+    readings: readingsFor(type, 4 + i, -108, 6),
     maintenanceTasks: [
       {
         id: `mt-f-${i + 1}`,

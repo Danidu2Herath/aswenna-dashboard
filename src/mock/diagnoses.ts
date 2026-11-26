@@ -13,7 +13,7 @@ const PROBLEMS: Record<Crop, string[]> = {
 
 const CROPS: Crop[] = ['paddy', 'chilli', 'big-onion', 'tomato'];
 
-export const diagnoses: Diagnosis[] = Array.from({ length: 26 }, (_, i) => {
+export const diagnoses: Diagnosis[] = Array.from({ length: 48 }, (_, i) => {
   const land = lands[i % lands.length];
   const crop = CROPS[i % CROPS.length];
   const options = PROBLEMS[crop];

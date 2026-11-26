@@ -60,7 +60,7 @@ export default function OfficerDiagnosisReview() {
       />
 
       <div className="grid gap-5 xl:grid-cols-3">
-        <Card className="xl:col-span-1" padded={false}>
+        <Card className="self-start xl:col-span-1" padded={false}>
           <div className="p-5 pb-0">
             <CardHeader title="Queue" subtitle={`Below ${DEFAULT_THRESHOLD.toFixed(2)} confidence`} />
           </div>

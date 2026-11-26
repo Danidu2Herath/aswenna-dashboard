@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Role, User } from '@/types';
 import { users } from '@/mock';
 
@@ -19,6 +19,14 @@ interface RoleValue {
 
 const Ctx = createContext<RoleValue | null>(null);
 
+const ROLE_KEY = 'aswenna-role';
+const STAFF_ROLES: Role[] = ['admin', 'technician', 'officer'];
+
+function storedRole(): Role | null {
+  const value = localStorage.getItem(ROLE_KEY);
+  return STAFF_ROLES.includes(value as Role) ? (value as Role) : null;
+}
+
 export function RoleProvider({
   children,
   initialRole = 'admin',
@@ -28,8 +36,18 @@ export function RoleProvider({
   initialRole?: Role;
   initialSignedIn?: boolean;
 }) {
-  const [role, setRole] = useState<Role>(initialRole);
+  const [role, setRoleState] = useState<Role>(() => storedRole() ?? initialRole);
+
+  const setRole = (next: Role) => {
+    localStorage.setItem(ROLE_KEY, next);
+    setRoleState(next);
+  };
   const [signedIn, setSignedIn] = useState(initialSignedIn);
+
+  // Prototype hook so the screenshot script can visit all three roles.
+  useEffect(() => {
+    (window as unknown as { __setRole?: (r: Role) => void }).__setRole = setRole;
+  }, []);
 
   const value = useMemo<RoleValue>(() => {
     const id = DEFAULT_BY_ROLE[role as Exclude<Role, 'farmer'>] ?? 'user-officer-1';

@@ -24,21 +24,11 @@ export function Sidebar({
       )}
     >
       <div className={cn('flex items-center gap-2 px-4 py-5', collapsed && 'justify-center px-2')}>
-        {collapsed ? (
-          <img src="/logo-icon.png" alt={strings.brand.name} className="size-9" />
-        ) : (
-          <>
-            <img
-              src="/logo-horizontal.png"
-              alt={strings.brand.name}
-              className="h-9 w-auto dark:hidden"
-            />
-            <img
-              src="/logo-horizontal-white.png"
-              alt={strings.brand.name}
-              className="hidden h-9 w-auto dark:block"
-            />
-          </>
+        <img src="/logo-icon.png" alt="" className="size-10 shrink-0" />
+        {!collapsed && (
+          <span className="font-heading min-w-0 truncate text-xl font-semibold tracking-[-0.022em]">
+            {strings.brand.name}
+          </span>
         )}
       </div>
 
