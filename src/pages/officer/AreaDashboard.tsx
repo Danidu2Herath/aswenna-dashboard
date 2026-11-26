@@ -15,14 +15,8 @@ import { needsReview, DEFAULT_THRESHOLD } from '@/lib/diagnosis';
 import { batteryState, isSilent } from '@/lib/battery';
 import { useOfficerArea } from './useOfficerArea';
 import { landById, userById } from '@/mock';
+import { cropLabel } from '@/lib/labels';
 import { strings } from '@/strings';
-
-const CROP_LABEL: Record<string, string> = {
-  paddy: 'Paddy',
-  chilli: 'Chilli',
-  'big-onion': 'Big onion',
-  tomato: 'Tomato',
-};
 
 export default function OfficerAreaDashboard() {
   const { area, farmers, cultivations, diagnoses, devices } = useOfficerArea();
@@ -79,7 +73,7 @@ export default function OfficerAreaDashboard() {
                     <Chip variant="estimated" label={`${Math.round(d.confidence * 100)}%`} />
                   </div>
                   <p className="text-soft mt-1 truncate text-xs">
-                    {CROP_LABEL[d.crop]} · {landById(d.landId)?.name}
+                    {cropLabel(d.crop)} · {landById(d.landId)?.name}
                   </p>
                 </li>
               ))}
@@ -101,7 +95,7 @@ export default function OfficerAreaDashboard() {
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium">{land.name}</p>
                       <p className="text-soft truncate text-xs">
-                        {farmer.name} · {CROP_LABEL[c.crop]} · {stageLabel(c.stage)}
+                        {farmer.name} · {cropLabel(c.crop)} · {stageLabel(c.stage)}
                       </p>
                     </div>
                     <div className="hidden w-28 sm:block">

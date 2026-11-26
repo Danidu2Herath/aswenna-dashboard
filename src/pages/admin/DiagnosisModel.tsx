@@ -9,17 +9,11 @@ import { BarChart } from '@/components/charts/BarChart';
 import { DEFAULT_THRESHOLD, escalationRate, needsReview } from '@/lib/diagnosis';
 import { formatDate } from '@/lib/format';
 import { diagnoses, modelVersions } from '@/mock';
+import { cropLabel } from '@/lib/labels';
 import { strings } from '@/strings';
 import type { Crop } from '@/types';
 
 const CROPS: Crop[] = ['paddy', 'chilli', 'big-onion', 'tomato'];
-const CROP_LABEL: Record<Crop, string> = {
-  paddy: 'Paddy',
-  chilli: 'Chilli',
-  'big-onion': 'Big onion',
-  tomato: 'Tomato',
-};
-
 export default function AdminDiagnosisModel() {
   const [threshold, setThreshold] = useState(DEFAULT_THRESHOLD);
   const active = modelVersions.find((m) => m.active)!;
@@ -33,7 +27,7 @@ export default function AdminDiagnosisModel() {
   const perCrop = CROPS.map((crop) => {
     const set = diagnoses.filter((d) => d.crop === crop);
     const mean = set.reduce((sum, d) => sum + d.confidence, 0) / (set.length || 1);
-    return { crop: CROP_LABEL[crop], confidence: Math.round(mean * 100) };
+    return { crop: cropLabel(crop), confidence: Math.round(mean * 100) };
   });
 
   return (

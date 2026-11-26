@@ -195,6 +195,27 @@ export const strings = {
     consentNotGiven: 'Consent not given',
     consentHint: 'This farmer has not agreed to share individual data. Aggregate figures only.',
   },
+  crops: {
+    paddy: 'Paddy',
+    chilli: 'Chilli',
+    'big-onion': 'Big onion',
+    tomato: 'Tomato',
+  },
+  deviceTypes: {
+    'soil-node': 'Soil node',
+    'weather-station': 'Weather station',
+    'handheld-probe': 'Handheld probe',
+    gateway: 'Gateway',
+  },
+  stages: {
+    'land-prep': 'Land preparation',
+    sowing: 'Sowing',
+    vegetative: 'Vegetative',
+    flowering: 'Flowering',
+    fruiting: 'Fruiting',
+    maturity: 'Maturity',
+    harvest: 'Harvest',
+  },
   chips: {
     measured: 'Measured',
     estimated: 'Estimated',

@@ -11,15 +11,9 @@ import { isFallingBehind, stageLabel } from '@/lib/cultivation';
 import { formatRelative } from '@/lib/format';
 import { cultivationsForLand, lands } from '@/mock';
 import { useOfficerArea } from './useOfficerArea';
+import { cropLabel } from '@/lib/labels';
 import { strings } from '@/strings';
 import type { User } from '@/types';
-
-const CROP_LABEL: Record<string, string> = {
-  paddy: 'Paddy',
-  chilli: 'Chilli',
-  'big-onion': 'Big onion',
-  tomato: 'Tomato',
-};
 
 export default function OfficerFarmers() {
   const { farmers } = useOfficerArea();
@@ -150,7 +144,7 @@ function FarmerPanel({ farmer }: { farmer: User }) {
                   {c && isFallingBehind(c) && <Chip variant="note" label={strings.officer.fallingBehind} />}
                 </div>
                 <p className="text-soft mt-1 truncate text-xs">
-                  {l.hectares} ha{c ? ` · ${CROP_LABEL[c.crop]} · ${stageLabel(c.stage)}` : ''}
+                  {l.hectares} ha{c ? ` · ${cropLabel(c.crop)} · ${stageLabel(c.stage)}` : ''}
                 </p>
               </li>
             );

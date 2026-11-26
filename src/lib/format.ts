@@ -1,4 +1,5 @@
 import { NOW } from '@/mock/rng';
+import { strings } from '@/strings';
 
 export function formatDate(iso: string | null): string {
   if (!iso) return '—';
@@ -20,7 +21,7 @@ export function formatDateTime(iso: string | null): string {
 }
 
 export function formatRelative(iso: string | null): string {
-  if (!iso) return 'never';
+  if (!iso) return strings.common.never;
   const diff = NOW - new Date(iso).getTime();
   const mins = Math.round(diff / 60_000);
   if (mins < 1) return 'just now';

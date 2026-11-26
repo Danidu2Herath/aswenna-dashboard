@@ -9,15 +9,9 @@ import { batteryChip, batteryLabel, batteryState, isSilent } from '@/lib/battery
 import { accountChip, accountLabel, deviceTypeLabel } from '@/lib/device';
 import { formatDate, formatRelative } from '@/lib/format';
 import { areaById, cultivationsForLand, devicesForFarmer, lands, userById } from '@/mock';
+import { cropLabel } from '@/lib/labels';
 import { strings } from '@/strings';
 import NotFound from '@/pages/NotFound';
-
-const CROP_LABEL: Record<string, string> = {
-  paddy: 'Paddy',
-  chilli: 'Chilli',
-  'big-onion': 'Big onion',
-  tomato: 'Tomato',
-};
 
 export default function TechnicianFarmerDetail() {
   const { id } = useParams();
@@ -85,7 +79,7 @@ export default function TechnicianFarmerDetail() {
                       {l.hectares} ha · {l.soilGroup} · {l.agroEcologicalRegion}
                     </p>
                   </div>
-                  {cults[0] && <Chip variant="measured" label={CROP_LABEL[cults[0].crop]} />}
+                  {cults[0] && <Chip variant="measured" label={cropLabel(cults[0].crop)} />}
                   <Chip
                     variant={l.soilSource === 'measured' ? 'measured' : l.soilSource === 'estimated' ? 'estimated' : 'planned'}
                     label={l.soilSource}

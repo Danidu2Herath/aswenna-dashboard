@@ -4,15 +4,9 @@ import { Chip } from '@/components/ui/Chip';
 import { Button } from '@/components/ui/Button';
 import { formatRelative } from '@/lib/format';
 import { cropTemplates } from '@/mock';
+import { cropLabel } from '@/lib/labels';
 import { strings } from '@/strings';
 import type { Crop } from '@/types';
-
-const CROP_LABEL: Record<Crop, string> = {
-  paddy: 'Paddy',
-  chilli: 'Chilli',
-  'big-onion': 'Big onion',
-  tomato: 'Tomato',
-};
 
 export default function AdminCropTemplates() {
   return (
@@ -21,10 +15,10 @@ export default function AdminCropTemplates() {
 
       <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
         {cropTemplates.map((t) => (
-          <Card key={t.id} interactive className="flex flex-col gap-4">
+          <Card key={t.id} className="flex flex-col gap-4">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h3 className="font-heading text-lg font-semibold">{CROP_LABEL[t.crop]}</h3>
+                <h3 className="font-heading text-lg font-semibold">{cropLabel(t.crop)}</h3>
                 <p className="text-soft text-xs">Version {t.version}</p>
               </div>
               <Chip

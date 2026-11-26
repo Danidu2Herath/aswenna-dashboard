@@ -10,15 +10,9 @@ import { visibleFarmer } from '@/lib/consent';
 import { formatDate, formatRelative } from '@/lib/format';
 import { landById, userById } from '@/mock';
 import { useOfficerArea } from './useOfficerArea';
+import { cropLabel, cropOptions } from '@/lib/labels';
 import { strings } from '@/strings';
 import type { Cultivation } from '@/types';
-
-const CROP_LABEL: Record<string, string> = {
-  paddy: 'Paddy',
-  chilli: 'Chilli',
-  'big-onion': 'Big onion',
-  tomato: 'Tomato',
-};
 
 export default function OfficerPlots() {
   const { cultivations } = useOfficerArea();
@@ -54,7 +48,7 @@ export default function OfficerPlots() {
         );
       },
     },
-    { key: 'crop', header: strings.common.crop, sortable: true, render: (c) => CROP_LABEL[c.crop] },
+    { key: 'crop', header: strings.common.crop, sortable: true, render: (c) => cropLabel(c.crop) },
     {
       key: 'stage',
       header: strings.common.stage,
@@ -124,7 +118,7 @@ export default function OfficerPlots() {
                 value={crop}
                 options={[
                   { value: 'all', label: strings.common.all },
-                  ...Object.entries(CROP_LABEL).map(([value, label]) => ({ value, label })),
+                  ...cropOptions,
                 ]}
                 onChange={setCrop}
               />

@@ -16,16 +16,9 @@ const LIFECYCLE_LABEL: Record<DeviceLifecycle, string> = {
   retired: strings.chips.retired,
 };
 
-const TYPE_LABEL: Record<DeviceType, string> = {
-  'soil-node': 'Soil node',
-  'weather-station': 'Weather station',
-  'handheld-probe': 'Handheld probe',
-  gateway: 'Gateway',
-};
-
 export const lifecycleChip = (l: DeviceLifecycle): ChipVariant => LIFECYCLE_CHIP[l];
 export const lifecycleLabel = (l: DeviceLifecycle): string => LIFECYCLE_LABEL[l];
-export const deviceTypeLabel = (t: DeviceType): string => TYPE_LABEL[t];
+export const deviceTypeLabel = (t: DeviceType): string => strings.deviceTypes[t];
 
 export const accountChip = (s: AccountStatus): ChipVariant => (s === 'active' ? 'live' : 'neutral');
 export const accountLabel = (s: AccountStatus): string =>

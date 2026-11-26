@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Outlet, useLocation, useNavigate } from 'react-router';
+import { useState } from 'react';
+import { Navigate, Outlet, useLocation } from 'react-router';
 import { useRole } from '@/auth/RoleContext';
 import { canAccess, indexPathFor, navFor } from '@/auth/nav';
 import { Sidebar } from './Sidebar';
@@ -18,13 +18,11 @@ function titleFor(role: ReturnType<typeof useRole>['role'], pathname: string): s
 export function AppShell() {
   const { role } = useRole();
   const { pathname } = useLocation();
-  const navigate = useNavigate();
   const [collapsed, setCollapsed] = useState(false);
 
-  // A role switch can leave the browser on a route the new role cannot see.
-  useEffect(() => {
-    if (!canAccess(role, pathname)) navigate(indexPathFor(role), { replace: true });
-  }, [role, pathname, navigate]);
+  // Decided during render, never in an effect: an effect fires after paint, so a
+  // forbidden page — and any farmer identity on it — would be on screen for a frame.
+  if (!canAccess(role, pathname)) return <Navigate to={indexPathFor(role)} replace />;
 
   return (
     <div className="bg-bg text-text flex min-h-screen">

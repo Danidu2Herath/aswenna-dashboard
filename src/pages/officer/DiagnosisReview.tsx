@@ -13,15 +13,9 @@ import { stageLabel } from '@/lib/cultivation';
 import { formatRelative } from '@/lib/format';
 import { cultivationsForLand, landById, userById } from '@/mock';
 import { useOfficerArea } from './useOfficerArea';
+import { cropLabel } from '@/lib/labels';
 import { strings } from '@/strings';
 import { cn } from '@/lib/cn';
-
-const CROP_LABEL: Record<string, string> = {
-  paddy: 'Paddy',
-  chilli: 'Chilli',
-  'big-onion': 'Big onion',
-  tomato: 'Tomato',
-};
 
 export default function OfficerDiagnosisReview() {
   const { diagnoses } = useOfficerArea();
@@ -83,7 +77,7 @@ export default function OfficerDiagnosisReview() {
                     </span>
                   </div>
                   <p className="text-soft mt-0.5 truncate text-xs">
-                    {CROP_LABEL[d.crop]} · {formatRelative(d.submittedAt)}
+                    {cropLabel(d.crop)} · {formatRelative(d.submittedAt)}
                   </p>
                 </button>
               </li>
@@ -105,7 +99,7 @@ export default function OfficerDiagnosisReview() {
                 <div>
                   <h3 className="font-heading text-xl font-semibold">{selected.predicted}</h3>
                   <p className="text-soft mt-1 text-sm">
-                    {CROP_LABEL[selected.crop]} · {land?.name} ·{' '}
+                    {cropLabel(selected.crop)} · {land?.name} ·{' '}
                     {cultivation ? stageLabel(cultivation.stage) : '—'}
                   </p>
                   <div className="mt-4 flex flex-wrap gap-2.5">
