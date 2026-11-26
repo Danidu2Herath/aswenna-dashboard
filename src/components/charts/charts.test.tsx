@@ -2,6 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { render, renderHook, act, waitFor } from '@testing-library/react';
 import { describe, expect, it, beforeEach } from 'vitest';
+import type { ServiceState } from '@/types';
 import { applyTheme } from '@/lib/theme';
 import { useThemeColors } from '@/lib/useThemeColors';
 import { Sparkline } from './Sparkline';
@@ -71,7 +72,7 @@ describe('Sparkline', () => {
 
 describe('UptimeBar', () => {
   it('renders one segment per sample', () => {
-    const samples = Array.from({ length: 24 }, (_, i) => (i === 3 ? 'down' : 'up') as const);
+    const samples: ServiceState[] = Array.from({ length: 24 }, (_, i) => (i === 3 ? 'down' : 'up'));
     const { container } = render(<UptimeBar samples={samples} />);
     expect(container.querySelectorAll('[data-state]')).toHaveLength(24);
     expect(container.querySelectorAll('[data-state="down"]')).toHaveLength(1);

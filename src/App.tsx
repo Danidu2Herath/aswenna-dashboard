@@ -1,3 +1,13 @@
+import { BrowserRouter } from 'react-router';
+import { RoleProvider } from '@/auth/RoleContext';
+import { AppRoutes } from '@/routes';
+
 export default function App() {
-  return <div className="bg-bg text-text min-h-screen" />;
+  return (
+    <RoleProvider>
+      <BrowserRouter>
+        <AppRoutes />
+      </BrowserRouter>
+    </RoleProvider>
+  );
 }

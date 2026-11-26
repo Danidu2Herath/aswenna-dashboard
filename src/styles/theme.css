@@ -119,6 +119,13 @@
   --shadow-float: var(--shadow-float-v);
 
   --ease-brand: cubic-bezier(0.28, 0.11, 0.32, 1);
+
+  /* Fixed brand colours — identical in both themes (logo disc, leaf accent). */
+  --color-brand-dark: #06271b;
+  --color-brand-leaf: #c9e2ad;
+  --color-brand-green: #47c264;
+  --color-parchment: #f4f4e6;
+  --color-brand-mute: #a3b29d;
 }
 
 @layer base {
