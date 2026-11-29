@@ -25,7 +25,14 @@ export function AppShell() {
   if (!canAccess(role, pathname)) return <Navigate to={indexPathFor(role)} replace />;
 
   return (
-    <div className="bg-bg text-text flex min-h-screen">
+    <div className="bg-bg text-text relative isolate flex min-h-screen overflow-hidden">
+      {/* Brand watermark: sits behind everything, bleeds off the bottom-right corner. */}
+      <img
+        src="/watermark.png"
+        alt=""
+        aria-hidden
+        className="watermark pointer-events-none fixed top-1/2 -right-24 -z-10 size-[860px] -translate-y-1/2 select-none"
+      />
       <Sidebar collapsed={collapsed} onToggle={() => setCollapsed((c) => !c)} />
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar title={titleFor(role, pathname)} />
