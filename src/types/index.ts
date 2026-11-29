@@ -38,7 +38,7 @@ export interface Area {
   district: string;
   organisation: string;
   officerId: string | null;
-  technicianId: string | null;
+  technicianIds: string[];
 }
 
 export interface Land {
@@ -156,7 +156,9 @@ export interface Broadcast {
   id: string;
   sentAt: string;
   sentById: string;
+  /** An area id, or 'all' for a message to every area. */
   areaId: string;
+  audience: Role[];
   channel: 'app' | 'sms' | 'both';
   subject: string;
   body: string;

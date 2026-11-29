@@ -14,3 +14,4 @@ export {
   registrationTrend,
 } from './system';
 export { NOW, daysAgo } from './rng';
+export * from './store';

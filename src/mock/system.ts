@@ -5,6 +5,7 @@ import type {
   DataFeed,
   ModelVersion,
   PilotKpi,
+  Role,
   ServiceState,
   ServiceStatus,
 } from '@/types';
@@ -71,6 +72,7 @@ export const broadcasts: Broadcast[] = range(15).map((i) => {
     sentAt: daysAgo(i * 3, -(i % 8)),
     sentById: i % 2 === 0 ? 'user-officer-1' : 'user-officer-2',
     areaId: area.id,
+    audience: ['farmer'] as Role[],
     channel,
     subject: [
       'Heavy rain expected in 48 hours',

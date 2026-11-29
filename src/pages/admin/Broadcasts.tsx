@@ -1,17 +1,50 @@
+import { useState } from 'react';
 import { MessageSquare, Send, TriangleAlert } from 'lucide-react';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { StatCard } from '@/components/layout/StatCard';
-import { Card } from '@/components/ui/Card';
+import { Card, CardHeader } from '@/components/ui/Card';
+import { Button } from '@/components/ui/Button';
+import { Toast, useToast } from '@/components/ui/Toast';
+import { CheckPills, SelectField, TextAreaField, TextField } from '@/components/ui/Form';
 import { Chip } from '@/components/ui/Chip';
 import { DataTable, type Column } from '@/components/data/DataTable';
 import { formatDateTime } from '@/lib/format';
-import { areaById, broadcasts, userById } from '@/mock';
+import { useRole } from '@/auth/RoleContext';
+import { areaById, areas, broadcasts, recipientsFor, sendBroadcast, useStore, userById } from '@/mock';
 import { strings } from '@/strings';
-import type { Broadcast } from '@/types';
+import type { Broadcast, Role } from '@/types';
 
 const CHANNEL_LABEL = { app: 'App', sms: 'SMS', both: 'App + SMS' } as const;
 
+const AUDIENCES: Array<{ value: Role; label: string }> = [
+  { value: 'farmer', label: 'Farmers' },
+  { value: 'technician', label: 'Technicians' },
+  { value: 'officer', label: 'Extension officers' },
+];
+
+const audienceLabel = (b: Broadcast) =>
+  b.audience.map((r) => AUDIENCES.find((a) => a.value === r)?.label ?? r).join(', ');
+
 export default function AdminBroadcasts() {
+  useStore();
+  const { user: actor } = useRole();
+  const toast = useToast();
+  const [audience, setAudience] = useState<Role[]>(['farmer']);
+  const [areaId, setAreaId] = useState('all');
+  const [channel, setChannel] = useState<Broadcast['channel']>('both');
+  const [subject, setSubject] = useState('');
+  const [body, setBody] = useState('');
+
+  const recipients = recipientsFor(audience, areaId).length;
+  const canSend = audience.length > 0 && subject.trim() !== '' && body.trim() !== '' && recipients > 0;
+
+  function send() {
+    sendBroadcast({ areaId, audience, channel, subject: subject.trim(), body: body.trim() }, actor);
+    toast.show(`Broadcast sent to ${recipients} ${recipients === 1 ? 'person' : 'people'}`);
+    setSubject('');
+    setBody('');
+  }
+
   const totalSegments = broadcasts.reduce((s, b) => s + b.smsSegments, 0);
   const totalFailed = broadcasts.reduce((s, b) => s + b.failed, 0);
   const totalDelivered = broadcasts.reduce((s, b) => s + b.delivered, 0);
@@ -25,7 +58,7 @@ export default function AdminBroadcasts() {
         <div className="min-w-0">
           <p className="truncate font-medium">{b.subject}</p>
           <p className="text-soft truncate text-xs">
-            {areaById(b.areaId)?.name} · {userById(b.sentById)?.name}
+            {b.areaId === 'all' ? 'All areas' : areaById(b.areaId)?.name} · {audienceLabel(b)} · {userById(b.sentById)?.name}
           </p>
         </div>
       ),
@@ -96,6 +129,48 @@ export default function AdminBroadcasts() {
       </div>
 
       <Card className="mt-5">
+        <CardHeader
+          title="Send a message"
+          subtitle="Reach farmers, technicians or extension officers separately, or all at once"
+        />
+        <div className="grid gap-5 xl:grid-cols-2">
+          <div className="flex flex-col gap-4">
+            <CheckPills legend="Send to" value={audience} onChange={(v) => setAudience(v as Role[])} options={AUDIENCES} />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <SelectField
+                label="Area"
+                value={areaId}
+                onChange={(e) => setAreaId(e.target.value)}
+                options={[{ value: 'all', label: 'All areas' }, ...areas.map((a) => ({ value: a.id, label: a.name }))]}
+              />
+              <SelectField
+                label="Channel"
+                value={channel}
+                onChange={(e) => setChannel(e.target.value as Broadcast['channel'])}
+                options={[
+                  { value: 'app', label: 'App only' },
+                  { value: 'sms', label: 'SMS only' },
+                  { value: 'both', label: 'App + SMS' },
+                ]}
+              />
+            </div>
+            <p className="text-soft text-sm" data-testid="recipient-count">
+              {audience.length === 0
+                ? 'Choose who should receive this.'
+                : `${recipients} active ${recipients === 1 ? 'recipient' : 'recipients'} will receive this`}
+            </p>
+          </div>
+          <div className="flex flex-col gap-4">
+            <TextField label="Subject" value={subject} onChange={(e) => setSubject(e.target.value)} />
+            <TextAreaField label="Message" rows={4} value={body} onChange={(e) => setBody(e.target.value)} />
+            <Button onClick={send} disabled={!canSend} withArrow className="self-start">
+              Send message
+            </Button>
+          </div>
+        </div>
+      </Card>
+
+      <Card className="mt-5">
         <DataTable
           rows={broadcasts}
           columns={columns}
@@ -104,6 +179,8 @@ export default function AdminBroadcasts() {
           pageSize={10}
         />
       </Card>
+
+      <Toast message={toast.message} onDismiss={toast.dismiss} />
     </>
   );
 }
