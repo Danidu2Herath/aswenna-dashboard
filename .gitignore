@@ -1,0 +1,8 @@
+node_modules
+dist
+.superpowers
+screenshots
+*.local
+
+# build artifacts handed to the user
+*.zip
