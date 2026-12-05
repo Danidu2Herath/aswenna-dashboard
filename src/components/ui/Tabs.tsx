@@ -28,7 +28,7 @@ export function Tabs({
             className={cn(
               '-mb-px border-b-2 px-3.5 py-2.5 text-sm font-medium transition-colors duration-200',
               active
-                ? 'border-accent text-accent'
+                ? 'border-accent text-accent-text'
                 : 'text-soft hover:text-text border-transparent',
             )}
           >

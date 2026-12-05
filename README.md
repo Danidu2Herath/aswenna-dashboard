@@ -40,9 +40,10 @@ is never identified by name (proposal §3.7, PDPA No. 9 of 2022).
 
 ## Themes
 
-Light and dark are both first-class; the toggle is in the top bar and the choice persists.
-Dark is derived from the brand's own dark green (`#06271B`) and the leaf accent, not a
-generic slate palette.
+Terrace Light pairs a parchment page (`#F4F4E6`) with warm-white cards (`#FFFCF4`).
+Graphite Dark pairs a charcoal page (`#151716`) with charcoal cards (`#202420`)
+and brand-green selected navigation (`#1A6A2E`). Both use Aswenna blue (`#0071E3`)
+for primary actions. The theme toggle is in the top bar and the choice persists.
 
 ## Where the design lives
 

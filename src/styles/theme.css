@@ -1,9 +1,8 @@
 @import 'tailwindcss';
 
 /* Aswenna Design System v1.0 — dashboard token layer.
-   Every colour, radius, shadow and motion value in the product comes from
-   here. Light values are the design system verbatim; dark values are derived
-   from brand-dark (#06271B) and the leaf accent (#C9E2AD). */
+   Terrace Light uses the design system's parchment and warm-white surfaces.
+   Graphite Dark pairs charcoal surfaces with Aswenna's brand green and blue. */
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -18,9 +17,15 @@
   --soft: #5f5f64;
   --section-light: #edf2de;
 
+  /* sidebar */
+  --sidebar-bg: var(--bg-alt);
+  --sidebar-active: #d7f5dc;
+  --sidebar-active-text: var(--text);
+
   /* accents */
   --accent: #0071e3;
   --accent-ink: #0063c6;
+  --accent-text: var(--accent-ink);
   --tertiary: #1a6a2e;
   --success: #28a745;
   --warning: #b26a00;
@@ -32,11 +37,11 @@
 
   /* chips */
   --chip-measured-bg: #d8ebff;
-  --chip-measured-fg: #00407a;
-  --chip-estimated-bg: #fdeccd;
-  --chip-estimated-fg: #7a4a00;
-  --chip-planned-bg: #e8e1fb;
-  --chip-planned-fg: #4b2d8f;
+  --chip-measured-fg: #0058b0;
+  --chip-estimated-bg: #fff1cc;
+  --chip-estimated-fg: #714600;
+  --chip-planned-bg: #efe6fb;
+  --chip-planned-fg: #5c3886;
   --chip-neutral-bg: #e8e8ed;
   --chip-neutral-fg: #56565b;
   --chip-note-bg: #ffe3cf;
@@ -51,33 +56,33 @@
 }
 
 .dark {
-  --bg: #041c13;
-  --bg-alt: #06271b;
-  --surface: #06271b;
-  --raised: #0b3a28;
-  --card-line: rgba(201, 226, 173, 0.14);
-  --text: #f4f4e6;
-  --soft: #a3b29d;
-  --section-light: #0b3a28;
+  --bg: #151716;
+  --bg-alt: #191d19;
+  --surface: #202420;
+  --raised: #252c25;
+  --card-line: #3a443a;
+  --text: #e3e8de;
+  --soft: #afb9aa;
+  --section-light: var(--raised);
 
-  --accent: #2988ff;
-  --accent-ink: #51a9ff;
-  --tertiary: #47c264;
+  --sidebar-active: #1a6a2e;
+  --accent-text: #89c8ff;
+  --tertiary: #7dd992;
   --success: #28a745;
   --warning: #e8a33d;
   --danger: #ef6a5c;
 
-  --header-bg: rgba(6, 39, 27, 0.82);
-  --header-border: rgba(255, 255, 255, 0.12);
+  --header-bg: var(--bg-alt);
+  --header-border: var(--card-line);
 
-  --chip-measured-bg: rgba(41, 136, 255, 0.18);
+  --chip-measured-bg: #00294f;
   --chip-measured-fg: #89c8ff;
-  --chip-estimated-bg: rgba(232, 163, 61, 0.18);
-  --chip-estimated-fg: #f0c07a;
-  --chip-planned-bg: rgba(150, 120, 240, 0.2);
-  --chip-planned-fg: #c3aefc;
-  --chip-neutral-bg: rgba(244, 244, 230, 0.1);
-  --chip-neutral-fg: #a3b29d;
+  --chip-estimated-bg: #2a1b00;
+  --chip-estimated-fg: #ffd78a;
+  --chip-planned-bg: #241932;
+  --chip-planned-fg: #dabff5;
+  --chip-neutral-bg: rgba(227, 232, 222, 0.1);
+  --chip-neutral-fg: var(--soft);
   --chip-note-bg: rgba(239, 138, 60, 0.2);
   --chip-note-fg: #f5b183;
   --chip-live-bg: rgba(71, 194, 100, 0.18);
@@ -97,8 +102,12 @@
   --color-text: var(--text);
   --color-soft: var(--soft);
   --color-section-light: var(--section-light);
+  --color-sidebar: var(--sidebar-bg);
+  --color-sidebar-active: var(--sidebar-active);
+  --color-sidebar-active-text: var(--sidebar-active-text);
   --color-accent: var(--accent);
   --color-accent-ink: var(--accent-ink);
+  --color-accent-text: var(--accent-text);
   --color-tertiary: var(--tertiary);
   --color-success: var(--success);
   --color-warning: var(--warning);
@@ -167,7 +176,7 @@
   }
 
   .dark .watermark {
-    opacity: 0.2;
+    opacity: 0.16;
   }
 
   .tabular {

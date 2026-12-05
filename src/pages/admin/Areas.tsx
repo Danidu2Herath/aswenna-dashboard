@@ -339,7 +339,7 @@ function FarmerProfile({ farmer, onBack }: { farmer: User; onBack: () => void })
 
   return (
     <div className="flex flex-col gap-5">
-      <button onClick={onBack} className="text-accent w-fit text-sm font-medium">
+      <button onClick={onBack} className="text-accent-text w-fit text-sm font-medium">
         ← All farmers
       </button>
 

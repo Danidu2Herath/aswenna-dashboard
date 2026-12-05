@@ -115,7 +115,7 @@ export function CheckPills({
               className={cn(
                 'rounded-pill border px-3.5 py-1.5 text-sm transition-colors duration-200 has-[:focus-visible]:outline-2',
                 checked
-                  ? 'border-accent bg-accent/10 text-accent font-medium'
+                  ? 'border-accent bg-accent/10 text-accent-text font-medium'
                   : 'border-card-line text-soft hover:text-text',
                 'cursor-pointer',
               )}
