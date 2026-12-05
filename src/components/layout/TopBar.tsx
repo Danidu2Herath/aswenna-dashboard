@@ -67,7 +67,7 @@ export function TopBar({ title }: { title: string }) {
                   aria-current={r === role ? 'true' : undefined}
                   className={
                     r === role
-                      ? 'bg-accent/10 text-accent flex w-full items-center gap-2 rounded-tile px-3 py-2 text-sm font-medium'
+                      ? 'bg-accent/10 text-accent-text flex w-full items-center gap-2 rounded-tile px-3 py-2 text-sm font-medium'
                       : 'text-soft hover:bg-raised hover:text-text flex w-full items-center gap-2 rounded-tile px-3 py-2 text-sm'
                   }
                 >

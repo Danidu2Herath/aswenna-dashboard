@@ -19,16 +19,22 @@ export function Sidebar({
   return (
     <aside
       className={cn(
-        'bg-surface border-card-line sticky top-0 flex h-screen shrink-0 flex-col border-r transition-[width] duration-300',
+        'bg-sidebar border-card-line sticky top-0 flex h-screen shrink-0 flex-col border-r transition-[width] duration-300',
         collapsed ? 'w-[72px]' : 'w-[260px]',
       )}
     >
       <div className={cn('flex items-center gap-2 px-4 py-5', collapsed && 'justify-center px-2')}>
-        <img src="/logo-icon.png" alt="" className="size-10 shrink-0" />
-        {!collapsed && (
-          <span className="font-heading min-w-0 truncate text-xl font-semibold tracking-[-0.022em]">
-            {strings.brand.name}
-          </span>
+        {collapsed ? (
+          <img src="/logo-icon.png" alt={strings.brand.name} className="size-10 shrink-0" />
+        ) : (
+          <>
+            <img src="/logo-horizontal.png" alt={strings.brand.name} className="h-12 w-auto dark:hidden" />
+            <img
+              src="/logo-horizontal-white.png"
+              alt={strings.brand.name}
+              className="hidden h-12 w-auto dark:block"
+            />
+          </>
         )}
       </div>
 
@@ -52,7 +58,7 @@ export function Sidebar({
                         'flex items-center gap-3 rounded-pill px-3 py-2.5 text-sm transition-colors duration-200',
                         collapsed && 'justify-center px-0',
                         isActive
-                          ? 'bg-accent font-medium text-white'
+                          ? 'bg-sidebar-active text-sidebar-active-text font-medium'
                           : 'text-soft hover:bg-raised hover:text-text',
                       )
                     }

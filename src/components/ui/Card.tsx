@@ -19,7 +19,7 @@ export function Card({
     <Tag
       onClick={onClick}
       className={cn(
-        'bg-surface border-card-line rounded-card border shadow-card transition-all duration-300',
+        'bg-surface/88 border-card-line rounded-card border shadow-card transition-all duration-300',
         padded && 'p-5',
         onClick && 'w-full text-left',
         interactive && 'hover:-translate-y-1 hover:shadow-lift cursor-pointer',

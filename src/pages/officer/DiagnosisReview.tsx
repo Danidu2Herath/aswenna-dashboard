@@ -4,6 +4,8 @@ import { PageHeader } from '@/components/layout/PageHeader';
 import { Card, CardHeader } from '@/components/ui/Card';
 import { Chip } from '@/components/ui/Chip';
 import { Button } from '@/components/ui/Button';
+import { Modal } from '@/components/ui/Modal';
+import { SelectField } from '@/components/ui/Form';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Toast, useToast } from '@/components/ui/Toast';
@@ -11,7 +13,8 @@ import { DEFAULT_THRESHOLD, needsReview } from '@/lib/diagnosis';
 import { visibleFarmer } from '@/lib/consent';
 import { stageLabel } from '@/lib/cultivation';
 import { formatRelative } from '@/lib/format';
-import { cultivationsForLand, landById, userById } from '@/mock';
+import { useRole } from '@/auth/RoleContext';
+import { cultivationsForLand, landById, reviewDiagnosis, useStore, userById } from '@/mock';
 import { useOfficerArea } from './useOfficerArea';
 import { cropLabel } from '@/lib/labels';
 import { strings } from '@/strings';
@@ -20,11 +23,16 @@ import { cn } from '@/lib/cn';
 export default function OfficerDiagnosisReview() {
   const { diagnoses } = useOfficerArea();
   const toast = useToast();
+  const { user: actor } = useRole();
+  const version = useStore();
+  const [changing, setChanging] = useState(false);
+  const [newPredicted, setNewPredicted] = useState('');
 
   const queue = useMemo(
     () =>
       diagnoses.filter((d) => d.reviewStatus === 'pending' && needsReview(d, DEFAULT_THRESHOLD)),
-    [diagnoses],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [diagnoses, version],
   );
 
   const [selectedId, setSelectedId] = useState<string | null>(queue[0]?.id ?? null);
@@ -134,15 +142,24 @@ export default function OfficerDiagnosisReview() {
             <Card>
               <CardHeader title="Your decision" subtitle="Confirming adds treatment tasks to the farmer's plan" />
               <div className="flex flex-wrap gap-2.5">
-                <Button onClick={() => toast.show('Diagnosis confirmed — treatment tasks added')}>
+                <Button onClick={() => {
+                    reviewDiagnosis(selected.id, 'confirmed', actor);
+                    toast.show('Diagnosis confirmed — treatment tasks added');
+                  }}>
                   <Check className="size-4" />
                   {strings.officer.confirmDiagnosis}
                 </Button>
-                <Button variant="ghost" onClick={() => toast.show('Diagnosis changed')}>
+                <Button variant="ghost" onClick={() => {
+                    setNewPredicted(selected.candidates[0]?.problem ?? '');
+                    setChanging(true);
+                  }}>
                   <Pencil className="size-4" />
                   {strings.officer.changeDiagnosis}
                 </Button>
-                <Button variant="light" onClick={() => toast.show('Photo requested from the farmer')}>
+                <Button variant="light" onClick={() => {
+                    reviewDiagnosis(selected.id, 'photo-requested', actor);
+                    toast.show('Photo requested from the farmer');
+                  }}>
                   <Camera className="size-4" />
                   {strings.officer.requestPhoto}
                 </Button>
@@ -151,6 +168,43 @@ export default function OfficerDiagnosisReview() {
           </div>
         )}
       </div>
+
+      <Modal
+        open={changing && selected !== null}
+        onClose={() => setChanging(false)}
+        title={strings.officer.changeDiagnosis}
+        footer={
+          <>
+            <Button variant="light" size="sm" onClick={() => setChanging(false)}>
+              {strings.common.cancel}
+            </Button>
+            <Button
+              size="sm"
+              disabled={!newPredicted}
+              onClick={() => {
+                if (selected) reviewDiagnosis(selected.id, 'changed', actor, newPredicted);
+                setChanging(false);
+                toast.show(`Diagnosis changed to ${newPredicted}`);
+              }}
+            >
+              {strings.common.confirm}
+            </Button>
+          </>
+        }
+      >
+        {selected && (
+          <SelectField
+            label="Correct diagnosis"
+            value={newPredicted}
+            onChange={(e) => setNewPredicted(e.target.value)}
+            options={selected.candidates.map((c) => ({
+              value: c.problem,
+              label: `${c.problem} (${Math.round(c.confidence * 100)}%)`,
+            }))}
+            hint="Choose the problem you believe the photo shows."
+          />
+        )}
+      </Modal>
 
       <Toast message={toast.message} onDismiss={toast.dismiss} />
     </>

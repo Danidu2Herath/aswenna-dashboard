@@ -11,18 +11,24 @@ import { DataTable, type Column } from '@/components/data/DataTable';
 import { FilterSelect } from '@/components/data/FilterBar';
 import { deviceTypeLabel, lifecycleChip, lifecycleLabel } from '@/lib/device';
 import { formatDate } from '@/lib/format';
-import { areaById, devices, landById, userById } from '@/mock';
+import { SelectField } from '@/components/ui/Form';
+import { useRole } from '@/auth/RoleContext';
+import { areaById, devices, landById, registerDevices, serialPrefix, useStore, userById } from '@/mock';
 import { strings } from '@/strings';
-import type { Device, DeviceLifecycle } from '@/types';
+import type { Device, DeviceLifecycle, DeviceType } from '@/types';
 
 const LIFECYCLES: DeviceLifecycle[] = ['in-stock', 'activated', 'faulty', 'retired'];
+const TYPES: DeviceType[] = ['soil-node', 'weather-station', 'handheld-probe', 'gateway'];
 
 export default function AdminDeviceInventory() {
   const [lifecycle, setLifecycle] = useState('all');
   const [type, setType] = useState('all');
   const [open, setOpen] = useState(false);
   const [serials, setSerials] = useState('');
+  const [newType, setNewType] = useState<DeviceType>('soil-node');
   const toast = useToast();
+  const { user: actor } = useRole();
+  const version = useStore();
 
   const rows = useMemo(
     () =>
@@ -30,7 +36,8 @@ export default function AdminDeviceInventory() {
         (d) =>
           (lifecycle === 'all' || d.lifecycle === lifecycle) && (type === 'all' || d.type === type),
       ),
-    [lifecycle, type],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [lifecycle, type, version],
   );
 
   const counts = LIFECYCLES.map((l) => ({
@@ -87,10 +94,16 @@ export default function AdminDeviceInventory() {
   ];
 
   function register() {
-    const n = serials.split('\n').filter((s) => s.trim()).length;
+    const { added, duplicates } = registerDevices(newType, serials.split('\n'), actor);
+    if (duplicates.length > 0) {
+      toast.show(
+        `${added.length} added. Already in inventory: ${duplicates.slice(0, 3).join(', ')}${duplicates.length > 3 ? '…' : ''}`,
+      );
+    } else {
+      toast.show(`${added.length} ${deviceTypeLabel(newType).toLowerCase()}${added.length === 1 ? '' : 's'} added to inventory`);
+    }
     setOpen(false);
     setSerials('');
-    toast.show(`${n} device${n === 1 ? '' : 's'} added to inventory`);
   }
 
   return (
@@ -142,10 +155,7 @@ export default function AdminDeviceInventory() {
                 value={type}
                 options={[
                   { value: 'all', label: strings.common.all },
-                  { value: 'soil-node', label: deviceTypeLabel('soil-node') },
-                  { value: 'weather-station', label: deviceTypeLabel('weather-station') },
-                  { value: 'handheld-probe', label: deviceTypeLabel('handheld-probe') },
-                  { value: 'gateway', label: deviceTypeLabel('gateway') },
+                  ...TYPES.map((t) => ({ value: t, label: deviceTypeLabel(t) })),
                 ]}
                 onChange={setType}
               />
@@ -169,6 +179,15 @@ export default function AdminDeviceInventory() {
           </>
         }
       >
+        <div className="mb-4">
+          <SelectField
+            label="Device type"
+            value={newType}
+            onChange={(e) => setNewType(e.target.value as DeviceType)}
+            options={TYPES.map((t) => ({ value: t, label: deviceTypeLabel(t) }))}
+            hint={`Every serial below is registered as this type. Serials usually start ${serialPrefix(newType)}`}
+          />
+        </div>
         <label className="flex flex-col gap-2">
           <span className="text-soft text-sm">{strings.admin.registerHint}</span>
           <textarea
@@ -176,7 +195,7 @@ export default function AdminDeviceInventory() {
             onChange={(e) => setSerials(e.target.value)}
             rows={6}
             aria-label={strings.common.serial}
-            placeholder={'ASW-SN-2801\nASW-SN-2802'}
+            placeholder={`${serialPrefix(newType)}2801\n${serialPrefix(newType)}2802`}
             className="bg-bg border-card-line focus:border-accent rounded-panel border px-4 py-3 font-mono text-sm outline-none"
           />
         </label>

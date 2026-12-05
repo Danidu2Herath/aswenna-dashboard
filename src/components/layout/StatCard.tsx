@@ -32,7 +32,7 @@ export function StatCard({
           <span
             className={cn(
               'grid size-10 shrink-0 place-items-center rounded-tile',
-              tone === 'accent' ? 'bg-accent/10 text-accent' : 'bg-tertiary/12 text-tertiary',
+              tone === 'accent' ? 'bg-accent/10 text-accent-text' : 'bg-tertiary/12 text-tertiary',
             )}
           >
             <Icon className="size-5" />

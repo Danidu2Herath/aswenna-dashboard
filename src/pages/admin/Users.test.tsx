@@ -28,11 +28,19 @@ describe('Admin users', () => {
     expect(screen.getAllByText(strings.roles.technician).length).toBeGreaterThan(0);
   });
 
-  it('offers deactivate and never delete', async () => {
+  it('offers edit, deactivate and remove for another account', async () => {
+    renderPage(<AdminUsers />);
+    await userEvent.click(screen.getByText('Methum Jayawardena'));
+    expect(screen.getByRole('button', { name: strings.admin.editUser })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: strings.common.deactivate })).toBeEnabled();
+    expect(screen.getByRole('button', { name: strings.admin.removeUser })).toBeEnabled();
+  });
+
+  it('stops an admin deactivating or removing their own account', async () => {
     renderPage(<AdminUsers />);
     await userEvent.click(screen.getByText('Danidu Herath'));
-    expect(screen.getByRole('button', { name: strings.common.deactivate })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /delete/i })).toBeNull();
+    expect(screen.getByRole('button', { name: strings.common.deactivate })).toBeDisabled();
+    expect(screen.getByRole('button', { name: strings.admin.removeUser })).toBeDisabled();
   });
 
   it('offers reactivate rather than deactivate for a deactivated account', async () => {

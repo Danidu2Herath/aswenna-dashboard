@@ -1,16 +1,21 @@
+import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { ArrowLeft, BatteryWarning, Radio, Wrench } from 'lucide-react';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Card, CardHeader } from '@/components/ui/Card';
 import { Chip } from '@/components/ui/Chip';
 import { Button } from '@/components/ui/Button';
+import { Modal } from '@/components/ui/Modal';
+import { Toast, useToast } from '@/components/ui/Toast';
+import { SelectField, TextAreaField } from '@/components/ui/Form';
 import { Avatar } from '@/components/ui/Avatar';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { LineChart } from '@/components/charts/LineChart';
 import { batteryChip, batteryLabel, batteryState, isSilent } from '@/lib/battery';
 import { deviceTypeLabel, lifecycleChip, lifecycleLabel } from '@/lib/device';
 import { formatDate, formatDateTime, formatRelative } from '@/lib/format';
-import { areaById, deviceById, landById, userById } from '@/mock';
+import { useRole } from '@/auth/RoleContext';
+import { areaById, deviceById, devices, landById, markDeviceFaulty, replaceDevice, useStore, userById } from '@/mock';
 import { strings } from '@/strings';
 import NotFound from '@/pages/NotFound';
 
@@ -18,8 +23,17 @@ export default function TechnicianDeviceDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const device = deviceById(id ?? null);
+  const { user: actor } = useRole();
+  const toast = useToast();
+  useStore();
+  const [dialog, setDialog] = useState<'replace' | 'faulty' | null>(null);
+  const [reason, setReason] = useState('');
+  const [replacementId, setReplacementId] = useState('');
 
   if (!device) return <NotFound />;
+
+  const inStock = devices.filter((d) => d.lifecycle === 'in-stock' && d.type === device.type);
+  const canAct = device.lifecycle === 'activated' || device.lifecycle === 'faulty';
 
   const farmer = userById(device.farmerId);
   const land = landById(device.landId);
@@ -44,10 +58,15 @@ export default function TechnicianDeviceDetail() {
               <ArrowLeft className="size-4" />
               {strings.common.back}
             </Button>
-            <Button variant="ghost" size="sm">
+            <Button variant="ghost" size="sm" disabled={!canAct} onClick={() => setDialog('replace')}>
               {strings.technician.replace}
             </Button>
-            <Button variant="danger" size="sm">
+            <Button
+              variant="danger"
+              size="sm"
+              disabled={device.lifecycle !== 'activated'}
+              onClick={() => setDialog('faulty')}
+            >
               {strings.technician.markFaulty}
             </Button>
           </>
@@ -210,6 +229,83 @@ export default function TechnicianDeviceDetail() {
           </Card>
         </div>
       </div>
+
+      <Modal
+        open={dialog === 'faulty'}
+        onClose={() => setDialog(null)}
+        title={strings.technician.markFaulty}
+        footer={
+          <>
+            <Button variant="light" size="sm" onClick={() => setDialog(null)}>
+              {strings.common.cancel}
+            </Button>
+            <Button
+              variant="danger"
+              size="sm"
+              disabled={!reason.trim()}
+              onClick={() => {
+                markDeviceFaulty(device.id, reason.trim(), actor);
+                toast.show(`${device.serial} marked faulty`);
+                setReason('');
+                setDialog(null);
+              }}
+            >
+              {strings.technician.markFaulty}
+            </Button>
+          </>
+        }
+      >
+        <TextAreaField
+          label="What is wrong?"
+          rows={3}
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+          hint="This is added to the maintenance history."
+        />
+      </Modal>
+
+      <Modal
+        open={dialog === 'replace'}
+        onClose={() => setDialog(null)}
+        title={strings.technician.replace}
+        footer={
+          <>
+            <Button variant="light" size="sm" onClick={() => setDialog(null)}>
+              {strings.common.cancel}
+            </Button>
+            <Button
+              size="sm"
+              disabled={!replacementId}
+              onClick={() => {
+                replaceDevice(device.id, replacementId, actor);
+                toast.show(`${device.serial} replaced`);
+                setReplacementId('');
+                setDialog(null);
+                navigate('/technician/devices');
+              }}
+            >
+              {strings.technician.replace}
+            </Button>
+          </>
+        }
+      >
+        {inStock.length === 0 ? (
+          <p className="text-soft text-sm">
+            No {deviceTypeLabel(device.type).toLowerCase()} in stock. Ask an admin to register more devices.
+          </p>
+        ) : (
+          <SelectField
+            label="Replacement from stock"
+            value={replacementId}
+            onChange={(e) => setReplacementId(e.target.value)}
+            placeholder="Choose a device"
+            options={inStock.map((d) => ({ value: d.id, label: d.serial }))}
+            hint={`${device.serial} is retired and the replacement takes over this plot.`}
+          />
+        )}
+      </Modal>
+
+      <Toast message={toast.message} onDismiss={toast.dismiss} />
     </>
   );
 }

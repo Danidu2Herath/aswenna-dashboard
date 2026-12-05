@@ -7,7 +7,7 @@ export const areas: Area[] = [
     district: 'Anuradhapura',
     organisation: 'Nochchiyagama Govi Sangamaya',
     officerId: 'user-officer-1',
-    technicianId: 'user-tech-1',
+    technicianIds: ['user-tech-1'],
   },
   {
     id: 'area-polonnaruwa',
@@ -15,7 +15,7 @@ export const areas: Area[] = [
     district: 'Polonnaruwa',
     organisation: 'Hingurakgoda Farmer Organisation',
     officerId: 'user-officer-2',
-    technicianId: 'user-tech-1',
+    technicianIds: ['user-tech-1'],
   },
   {
     id: 'area-matale',
@@ -23,7 +23,7 @@ export const areas: Area[] = [
     district: 'Matale',
     organisation: 'Dambulla Vegetable Growers',
     officerId: 'user-officer-3',
-    technicianId: 'user-tech-2',
+    technicianIds: ['user-tech-2'],
   },
   {
     id: 'area-badulla',
@@ -31,7 +31,7 @@ export const areas: Area[] = [
     district: 'Badulla',
     organisation: 'Welimada Upcountry Growers',
     officerId: null,
-    technicianId: 'user-tech-2',
+    technicianIds: ['user-tech-2'],
   },
 ];
 
