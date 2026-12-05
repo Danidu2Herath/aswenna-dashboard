@@ -1,4 +1,5 @@
 import { CropTemplateStatusChip } from './CropTemplateList';
+import { stageLabel } from '@/lib/cultivation';
 import { formatDate } from '@/lib/format';
 import type { CropTemplate } from '@/types';
 
@@ -38,6 +39,23 @@ export function CropTemplateDetails({ template }: { template: CropTemplate }) {
         <h3 className="font-medium">Tasks, dependencies and quantities</h3>
         <p className="text-soft mt-1 break-words whitespace-pre-wrap">{template.taskGuidance || 'No task guidance recorded.'}</p>
       </section>
+      {Boolean(template.paddyRules?.length) && (
+        <section>
+          <h3 className="font-medium">Scheduled paddy tasks</h3>
+          <ol className="mt-2 flex flex-col gap-2">
+            {template.paddyRules?.map((rule) => (
+              <li key={rule.id} className="border-card-line rounded-tile border p-3">
+                <p className="font-medium">{rule.title}</p>
+                <p className="text-soft">Day {rule.dayOffset} · {stageLabel(rule.stage)}
+                  {rule.quantityPerAcre === undefined ? '' : ` · ${rule.quantityPerAcre} ${rule.unit}/acre`}
+                </p>
+                {rule.dependsOn && <p className="text-soft">After {template.paddyRules?.find((task) => task.id === rule.dependsOn)?.title}</p>}
+                <p className="mt-1 whitespace-pre-wrap">{rule.instructions}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
     </div>
   );
 }

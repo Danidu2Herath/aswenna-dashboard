@@ -50,6 +50,7 @@ const ADMIN: NavGroup[] = [
       { to: '/admin/health', label: n.health, icon: Activity },
       { to: '/admin/model', label: n.model, icon: Microscope },
       { to: '/admin/crops', label: n.crops, icon: Sprout },
+      { to: '/admin/farm-plans', label: 'Pilot farm plans', icon: ClipboardList },
       { to: '/admin/broadcasts', label: n.broadcasts, icon: Megaphone },
       { to: '/admin/consent', label: n.consent, icon: ShieldCheck },
       { to: '/admin/audit', label: n.audit, icon: FileClock },
@@ -90,14 +91,15 @@ const OFFICER: NavGroup[] = [
   },
 ];
 
-const BY_ROLE: Record<Exclude<Role, 'farmer'>, NavGroup[]> = {
+const BY_ROLE: Record<Role, NavGroup[]> = {
   admin: ADMIN,
   technician: TECHNICIAN,
   officer: OFFICER,
+  farmer: [{ items: [{ to: '/farmer/plan', label: 'My paddy plans', icon: Sprout }] }],
 };
 
 export function navFor(role: Role): NavGroup[] {
-  return BY_ROLE[role as Exclude<Role, 'farmer'>] ?? OFFICER;
+  return BY_ROLE[role];
 }
 
 export function indexPathFor(role: Role): string {

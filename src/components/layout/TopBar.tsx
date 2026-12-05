@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { Bell, ChevronDown, LogOut, UserCog } from 'lucide-react';
+import { ChevronDown, LogOut, UserCog } from 'lucide-react';
 import { useRole } from '@/auth/RoleContext';
 import { indexPathFor } from '@/auth/nav';
 import { Avatar } from '@/components/ui/Avatar';
 import { PageSearch } from './PageSearch';
+import { farmersOnly, useStore } from '@/mock';
+import { NotificationPane } from './NotificationPane';
 import { ThemeToggle } from './ThemeToggle';
 import { strings } from '@/strings';
 import type { Role } from '@/types';
@@ -12,7 +14,8 @@ import type { Role } from '@/types';
 const ROLES: Array<Exclude<Role, 'farmer'>> = ['admin', 'technician', 'officer'];
 
 export function TopBar({ title }: { title: string }) {
-  const { user, role, setRole, signOut } = useRole();
+  const { user, role, setRole, signOut, previewFarmer } = useRole();
+  useStore();
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
 
@@ -29,13 +32,7 @@ export function TopBar({ title }: { title: string }) {
       <PageSearch key={role} role={role} />
       <ThemeToggle />
 
-      <button
-        aria-label={strings.common.notifications}
-        className="border-card-line text-soft hover:text-text relative grid size-9 place-items-center rounded-full border transition-colors duration-200"
-      >
-        <Bell className="size-4" />
-        <span className="bg-danger absolute top-2 right-2 size-1.5 rounded-full" />
-      </button>
+      <NotificationPane key={user.id} />
 
       <div className="relative">
         <button
@@ -74,6 +71,22 @@ export function TopBar({ title }: { title: string }) {
                   {strings.roles[r]}
                 </button>
               ))}
+              <label className="text-soft block px-3 py-2 text-xs">
+                Farmer preview
+                <select aria-label="Farmer preview" value={role === 'farmer' ? user.id : ''}
+                  onChange={(event) => {
+                    if (!event.target.value) return;
+                    previewFarmer(event.target.value);
+                    setOpen(false);
+                    navigate('/farmer/plan');
+                  }}
+                  className="bg-bg text-text border-card-line mt-1 w-full rounded-tile border px-2 py-1.5">
+                  <option value="">Choose a demo farmer</option>
+                  {farmersOnly.filter((farmer) => farmer.status === 'active').map((farmer) =>
+                    <option key={farmer.id} value={farmer.id}>{farmer.name}</option>,
+                  )}
+                </select>
+              </label>
               <p className="text-soft px-3 pt-1.5 pb-1 text-[11px]">{strings.demo.note}</p>
             </div>
 

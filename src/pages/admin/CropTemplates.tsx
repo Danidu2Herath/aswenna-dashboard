@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import { CropTemplateDetails } from '@/components/crops/CropTemplateDetails';
+import { PaddyScheduleEditor } from '@/components/crops/PaddyScheduleEditor';
+import { isPaddy } from '@/lib/farmPlan';
 import { CropTemplateList } from '@/components/crops/CropTemplateList';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Button } from '@/components/ui/Button';
@@ -88,6 +90,7 @@ function TemplateEditor({
     source: editor.seed?.source ?? '',
     stageGuidance: editor.seed?.stageGuidance ?? '',
     taskGuidance: editor.seed?.taskGuidance ?? '',
+    paddyRules: editor.seed?.paddyRules ?? [],
   });
   const [error, setError] = useState<string | null>(null);
   const update = (key: keyof CropTemplateInput, value: string) =>
@@ -112,6 +115,8 @@ function TemplateEditor({
         rows={4} value={fields.stageGuidance} onChange={(event) => update('stageGuidance', event.target.value)} />
       <TextAreaField label="Tasks, dependencies and quantities" hint="Include timing, dependencies, quantities per acre where applicable, and any safety notes."
         rows={5} value={fields.taskGuidance} onChange={(event) => update('taskGuidance', event.target.value)} />
+      {isPaddy(fields) && <PaddyScheduleEditor rules={fields.paddyRules ?? []}
+        onChange={(paddyRules) => setFields((previous) => ({ ...previous, paddyRules }))} />}
       {error && <p role="alert" className="text-danger text-sm">{error}</p>}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" size="sm">Submit for review</Button>

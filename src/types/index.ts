@@ -6,7 +6,7 @@ export type Crop = 'paddy' | 'chilli' | 'big-onion' | 'tomato';
 export type ServiceState = 'up' | 'degraded' | 'down';
 export type Tier = 0 | 1 | 2;
 export type SoilSource = 'measured' | 'estimated' | 'reported';
-export type ReviewStatus = 'pending' | 'confirmed' | 'changed' | 'photo-requested';
+export type ReviewStatus = 'pending' | 'confirmed' | 'changed' | 'rejected' | 'photo-requested';
 export type GrowthStage =
   | 'land-prep'
   | 'sowing'
@@ -115,6 +115,10 @@ export interface Diagnosis {
   crop: Crop;
   submittedAt: string;
   photoHue: number;
+  photoUrl?: string;
+  manualReview?: boolean;
+  reviewedAt?: string;
+  reviewNote?: string;
   predicted: string;
   confidence: number;
   candidates: DiagnosisCandidate[];
@@ -179,12 +183,52 @@ export interface PilotKpi {
 
 export type CropTemplateStatus = 'draft' | 'pending' | 'changes-requested' | 'approved';
 
+export interface PaddyTaskRule {
+  id: string;
+  title: string;
+  stage: GrowthStage;
+  dayOffset: number;
+  instructions: string;
+  quantityPerAcre?: number;
+  unit?: string;
+  dependsOn?: string;
+}
+
+export interface FarmPlanTask extends PaddyTaskRule {
+  dueOn: string;
+  totalQuantity?: number;
+}
+
+export interface FarmPlan {
+  id: string;
+  landId: string;
+  farmerId: string;
+  plotName: string;
+  plantedOn: string;
+  templateId: string;
+  templateVersion: string;
+  source: string;
+  areaHectares: number;
+  tasks: FarmPlanTask[];
+}
+
+export interface PilotNotification {
+  id: string;
+  recipientId: string;
+  title: string;
+  message: string;
+  createdAt: string;
+  readAt: string | null;
+  href?: string;
+}
+
 export interface CropTemplateInput {
   cropName: string;
   version: string;
   source: string;
   stageGuidance: string;
   taskGuidance: string;
+  paddyRules?: PaddyTaskRule[];
 }
 
 export interface CropTemplate extends CropTemplateInput {

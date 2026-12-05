@@ -15,6 +15,8 @@ import AdminHealth from '@/pages/admin/SystemHealth';
 import AdminAudit from '@/pages/admin/AuditLog';
 import AdminModel from '@/pages/admin/DiagnosisModel';
 import AdminCrops from '@/pages/admin/CropTemplates';
+import AdminFarmPlans from '@/pages/admin/FarmPlans';
+import FarmerPilotPlan from '@/pages/farmer/PilotPlan';
 import AdminBroadcasts from '@/pages/admin/Broadcasts';
 import AdminConsent from '@/pages/admin/Consent';
 
@@ -34,7 +36,7 @@ import OfficerBroadcasts from '@/pages/officer/Broadcasts';
 import OfficerFarmers from '@/pages/officer/Farmers';
 
 export function AppRoutes() {
-  const { role, signedIn } = useRole();
+  const { role, signedIn, user } = useRole();
 
   if (!signedIn) return <SignIn />;
 
@@ -52,6 +54,8 @@ export function AppRoutes() {
         <Route path="/admin/audit" element={<AdminAudit />} />
         <Route path="/admin/model" element={<AdminModel />} />
         <Route path="/admin/crops" element={<AdminCrops />} />
+        <Route path="/admin/farm-plans" element={<AdminFarmPlans />} />
+        <Route path="/farmer/plan" element={<FarmerPilotPlan key={user.id} />} />
         <Route path="/admin/broadcasts" element={<AdminBroadcasts />} />
         <Route path="/admin/consent" element={<AdminConsent />} />
 
