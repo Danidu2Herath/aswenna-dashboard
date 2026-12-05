@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { isPaddy, schedulePaddyTasks, validatePaddyRules } from '@/lib/farmPlan';
 import type {
   Area,
   AuditEntry,
@@ -7,6 +8,9 @@ import type {
   CropTemplateInput,
   Device,
   DeviceType,
+  Diagnosis,
+  FarmPlan,
+  PilotNotification,
   ReviewStatus,
   Role,
   User,
@@ -17,6 +21,7 @@ import { devices } from './devices';
 import { diagnoses } from './diagnoses';
 import { auditEntries, broadcasts, cropTemplates } from './system';
 import { farmersOnly, users } from './users';
+import { farmPlans, pilotNotifications, savePilotState } from './pilotState';
 
 /**
  * The prototype has no backend, so the fixtures are mutable module state.
@@ -357,16 +362,83 @@ export function sendBroadcast(input: BroadcastInput, actor: Actor): Broadcast {
 
 // ───────────────────────────── diagnoses ─────────────────────────────
 
-export function reviewDiagnosis(id: string, status: Exclude<ReviewStatus, 'pending'>, actor: Actor, predicted?: string) {
-  const diagnosis = diagnoses.find((d) => d.id === id);
-  if (!diagnosis) return;
-  diagnosis.reviewStatus = status;
-  diagnosis.reviewedById = actor.id;
-  if (predicted) diagnosis.predicted = predicted;
-  log(actor, 'Reviewed diagnosis', 'diagnosis', id, predicted ? `Changed to ${predicted}` : status);
+export function reviewDiagnosis(
+  id: string,
+  status: Exclude<ReviewStatus, 'pending'>,
+  actor: Actor,
+  corrected?: string,
+  note = '',
+): string | null {
+  const diagnosis = diagnoses.find((entry) => entry.id === id);
+  const officer = users.find((entry) => entry.id === actor.id && entry.role === 'officer' && entry.status === 'active');
+  const plot = lands.find((entry) => entry.id === diagnosis?.landId);
+  if (actor.role !== 'officer' || !officer || !diagnosis || !plot || !officer.areaId || plot.areaId !== officer.areaId) {
+    return 'This diagnosis is outside your assigned area.';
+  }
+  if (diagnosis.reviewStatus !== 'pending') return 'This diagnosis has already been reviewed.';
+  const feedback = note.trim();
+  const correction = corrected?.trim();
+  if ((status === 'changed' && !correction) || (status === 'rejected' && !feedback)) {
+    return status === 'changed' ? 'Enter the corrected diagnosis.' : 'Explain why the diagnosis was rejected.';
+  }
+  if (status === 'confirmed' && diagnosis.manualReview) return 'Enter a diagnosis before resolving a manual review.';
+  const reviewedAt = new Date().toISOString();
+  const updated = {
+    ...diagnosis,
+    reviewStatus: status,
+    reviewedById: actor.id,
+    reviewedAt,
+    reviewNote: feedback,
+    predicted: status === 'changed' ? correction! : diagnosis.predicted,
+  };
+  const outcome = {
+    confirmed: { title: 'Diagnosis confirmed', message: `An extension officer confirmed ${updated.predicted}.` },
+    changed: { title: 'Diagnosis updated', message: `An extension officer identified ${updated.predicted}.` },
+    rejected: { title: 'Diagnosis not confirmed', message: 'The extension officer could not confirm this diagnosis.' },
+    'photo-requested': { title: 'Another crop photo requested', message: 'Please submit a clearer crop photo so your officer can finish reviewing it.' },
+  }[status];
+  const notice = notification(diagnosis.farmerId, outcome.title,
+    feedback ? `${outcome.message} ${feedback}` : outcome.message, '/farmer/plan');
+  const error = savePilotState({
+    diagnoses: diagnoses.map((entry) => entry.id === id ? updated : entry),
+    notifications: [notice, ...pilotNotifications],
+  });
+  if (error) return error;
+  Object.assign(diagnosis, updated);
+  pilotNotifications.unshift(notice);
+  log(actor, 'Reviewed diagnosis', 'diagnosis', id, correction ? `Changed to ${correction}` : status);
   emit();
+  return null;
 }
 
+export function submitPilotDiagnosis(landId: string, photo: string, actor: Actor): string | null {
+  if (actor.role !== 'farmer' || !farmPlans.some((plan) => plan.landId === landId && plan.farmerId === actor.id)) {
+    return 'Choose one of your paddy plots.';
+  }
+  const plot = lands.find((entry) => entry.id === landId && entry.farmerId === actor.id);
+  const officerId = areas.find((entry) => entry.id === plot?.areaId)?.officerId;
+  const officer = users.find((entry) => entry.id === officerId && entry.role === 'officer' &&
+    entry.status === 'active' && entry.areaId === plot?.areaId);
+  if (!plot || !officer) return 'No extension officer is assigned to this plot.';
+  if (photo.length > 700_000 || !/^data:image\/(?:jpeg|png|webp);base64,[a-zA-Z0-9+/]+=*$/.test(photo)) {
+    return 'Choose a JPEG, PNG, or WebP photo under 500 KB.';
+  }
+  if (diagnoses.some((entry) => entry.landId === landId && entry.manualReview && entry.reviewStatus === 'pending')) {
+    return 'This plot already has a photo awaiting officer review.';
+  }
+  const diagnosis: Diagnosis = {
+    id: `diag-pilot-${crypto.randomUUID()}`, landId, farmerId: actor.id, crop: 'paddy',
+    submittedAt: new Date().toISOString(), photoHue: 0, photoUrl: photo, manualReview: true,
+    predicted: 'Manual photo review', confidence: 0, candidates: [], reviewStatus: 'pending', reviewedById: null,
+  };
+  const notice = notification(officer.id, 'New paddy photo to review', 'A farmer in your area submitted a crop photo.', `/officer/review/${diagnosis.id}`);
+  const error = savePilotState({ diagnoses: [...diagnoses, diagnosis], notifications: [notice, ...pilotNotifications] });
+  if (error) return error;
+  diagnoses.push(diagnosis);
+  pilotNotifications.unshift(notice);
+  emit();
+  return null;
+}
 
 // ─────────────────────────── crop templates ───────────────────────────
 
@@ -383,10 +455,15 @@ export function saveCropTemplate(id: string | null, input: CropTemplateInput, su
     source: input.source.trim(),
     stageGuidance: input.stageGuidance.trim(),
     taskGuidance: input.taskGuidance.trim(),
+    paddyRules: input.paddyRules?.map((rule) => ({ ...rule })),
   };
   if (!clean.cropName || !clean.version) return 'Enter a crop name and version.';
   if (submit && (!clean.source || !clean.stageGuidance || !clean.taskGuidance)) {
     return 'Enter the source guide, growth stages, and task instructions before submitting for review.';
+  }
+  if (submit && isPaddy(clean)) {
+    const error = validatePaddyRules(clean.paddyRules ?? []);
+    if (error) return error;
   }
   if (cropTemplates.some((template) =>
     template.id !== id &&
@@ -404,8 +481,17 @@ export function saveCropTemplate(id: string | null, input: CropTemplateInput, su
     submittedBy: submit ? actor.name : (existing?.submittedBy ?? null),
     review: existing?.review ?? null,
   };
+  const notices = submit ? users.filter((entry) => entry.role === 'officer' && entry.status === 'active')
+    .map((officer) => notification(officer.id, 'Crop template ready for review',
+      `${template.cropName} v${template.version} was submitted for review.`, '/officer/crop-templates')) : [];
+  const error = savePilotState({
+    templates: existing ? cropTemplates.map((entry) => entry.id === existing.id ? template : entry) : [...cropTemplates, template],
+    notifications: [...notices, ...pilotNotifications],
+  });
+  if (error) return error;
   if (existing) Object.assign(existing, template);
   else cropTemplates.push(template);
+  pilotNotifications.unshift(...notices);
 
   log(actor, submit ? 'Submitted crop template' : 'Saved crop template', 'system', template.id,
     `${template.cropName} v${template.version}`);
@@ -427,12 +513,85 @@ export function reviewCropTemplate(
   if (decision === 'approved' && (!template.source || !template.stageGuidance || !template.taskGuidance)) {
     return 'The source guide, growth stages, and task instructions are required for approval.';
   }
+  if (decision === 'approved' && isPaddy(template)) {
+    const error = validatePaddyRules(template.paddyRules ?? []);
+    if (error) return error;
+  }
   const now = new Date().toISOString();
-  template.status = decision;
-  template.review = { reviewer: actor.name, note: feedback, at: now };
-  template.updatedAt = now;
+  const updated = { ...template, status: decision, review: { reviewer: actor.name, note: feedback, at: now }, updatedAt: now };
+  const submitter = users.find((entry) => entry.role === 'admin' && entry.name === template.submittedBy);
+  const notices = submitter ? [notification(submitter.id,
+    decision === 'approved' ? 'Crop template approved' : 'Crop template changes requested',
+    `${template.cropName} v${template.version}`, '/admin/crops')] : [];
+  const error = savePilotState({
+    templates: cropTemplates.map((entry) => entry.id === id ? updated : entry),
+    notifications: [...notices, ...pilotNotifications],
+  });
+  if (error) return error;
+  Object.assign(template, updated);
+  pilotNotifications.unshift(...notices);
   log(actor, decision === 'approved' ? 'Approved crop template' : 'Requested crop template changes',
     'system', template.id, `${template.cropName} v${template.version}`);
+  emit();
+  return null;
+}
+
+
+// ───────────────────────────── pilot ─────────────────────────────
+
+function notification(recipientId: string, title: string, message: string, href?: string): PilotNotification {
+  return { id: crypto.randomUUID(), recipientId, title, message, href, createdAt: new Date().toISOString(), readAt: null };
+}
+
+export function notificationsFor(actor: Actor): PilotNotification[] {
+  return pilotNotifications.filter((entry) => entry.recipientId === actor.id);
+}
+
+export function markNotificationsRead(actor: Actor, id?: string): string | null {
+  const unread = notificationsFor(actor).filter((entry) => !entry.readAt && (!id || entry.id === id));
+  if (!unread.length) return null;
+  const ids = new Set(unread.map((entry) => entry.id));
+  const readAt = new Date().toISOString();
+  const updated = pilotNotifications.map((entry) => ids.has(entry.id) ? { ...entry, readAt } : entry);
+  const error = savePilotState({ notifications: updated });
+  if (error) return error;
+  for (const entry of unread) entry.readAt = readAt;
+  emit();
+  return null;
+}
+
+export function farmPlansFor(actor: Actor): FarmPlan[] {
+  if (actor.role === 'admin') return [...farmPlans];
+  return actor.role === 'farmer' ? farmPlans.filter((plan) => plan.farmerId === actor.id) : [];
+}
+
+export function generatePilotFarmPlan(templateId: string, landId: string, plantedOn: string, actor: Actor): string | null {
+  if (actor.role !== 'admin') return 'Only an admin can generate a pilot plan.';
+  const template = cropTemplates.find((entry) => entry.id === templateId);
+  if (!template || template.status !== 'approved' || !isPaddy(template) || !template.source || !template.review) {
+    return 'Choose an officer-approved paddy template.';
+  }
+  const land = lands.find((entry) => entry.id === landId);
+  if (!land || !farmersOnly.some((farmer) => farmer.id === land.farmerId && farmer.status === 'active')) {
+    return 'Choose a plot with an active farmer account.';
+  }
+  if (farmPlans.some((plan) => plan.landId === landId && plan.plantedOn === plantedOn)) {
+    return 'This plot already has a paddy plan for that planting date.';
+  }
+  const scheduled = schedulePaddyTasks(template.paddyRules ?? [], plantedOn, land.hectares);
+  if (!scheduled.tasks) return scheduled.error;
+  const plan: FarmPlan = {
+    id: crypto.randomUUID(), landId, farmerId: land.farmerId, plotName: land.name, plantedOn,
+    templateId, templateVersion: template.version, source: template.source, areaHectares: land.hectares,
+    tasks: scheduled.tasks,
+  };
+  const notice = notification(land.farmerId, 'Paddy farm plan ready',
+    `Your dated plan for ${land.name} is available.`, '/farmer/plan');
+  const error = savePilotState({ plans: [plan, ...farmPlans], notifications: [notice, ...pilotNotifications] });
+  if (error) return error;
+  farmPlans.unshift(plan);
+  pilotNotifications.unshift(notice);
+  log(actor, 'Generated paddy plan', 'system', plan.id, `Template v${template.version}`);
   emit();
   return null;
 }

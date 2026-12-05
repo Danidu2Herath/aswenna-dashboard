@@ -78,10 +78,10 @@ describe('Officer diagnosis review', () => {
     expect(screen.getByText(strings.officer.candidates)).toBeInTheDocument();
   });
 
-  it('confirms a diagnosis and reports that treatment tasks were added', async () => {
+  it('confirms a diagnosis and reports that the farmer inbox was updated', async () => {
     renderPage(<OfficerDiagnosisReview />);
     await userEvent.click(screen.getByRole('button', { name: strings.officer.confirmDiagnosis }));
-    expect(screen.getByRole('status')).toHaveTextContent(/treatment tasks added/i);
+    expect(screen.getByRole('status')).toHaveTextContent(/farmer’s notification inbox/i);
   });
 });
 

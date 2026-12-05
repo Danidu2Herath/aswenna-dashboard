@@ -74,9 +74,23 @@ src/
 
 ## Data
 
-All data is mock and deterministic — the same every load. It covers the edge cases the UI
-has to survive: a device that has never reported, farmers who withheld consent,
-deactivated accounts, a stale satellite feed, and a service that is down.
+The dashboard starts with deterministic sample data. The paddy schedules, generated plans,
+diagnosis reviews, and inbox state for the pilot are saved in this browser. Other mock workflows
+follow their existing in-memory behavior.
+
+## Trying the paddy pilot
+
+1. As Admin, open **Crop templates** and start a new paddy version. Enter the source guide,
+   stage and task guidance, and structured day offsets and optional quantities. Submit it for review.
+2. Switch to Extension officer and approve the version in **Crop template review**.
+3. Switch back to Admin. Open **Pilot farm plans**, select the approved version, a farmer plot, and
+   a planting date, then generate the plan.
+4. Use **Account menu → Farmer preview** to open the selected farmer’s dated plan and notifications.
+   On a plot with an assigned officer, submit a sample crop photo. Review it as the area’s Extension
+   officer, then use Farmer preview again to read the decision.
+
+Use sample records and photos for this workflow. The pilot uses calendar offsets, manual photo review,
+and this browser’s inbox. The plan, gateway, mobile, and notification services are separate integrations.
 
 ## Screenshots
 
