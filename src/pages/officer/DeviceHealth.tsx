@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { StatCard } from '@/components/layout/StatCard';
 import { Card } from '@/components/ui/Card';
 import { Chip } from '@/components/ui/Chip';
 import { DataTable, type Column } from '@/components/data/DataTable';
+import { FilterSelect } from '@/components/data/FilterBar';
 import { batteryChip, batteryLabel, batteryState, isSilent } from '@/lib/battery';
 import { deviceTypeLabel } from '@/lib/device';
 import { visibleFarmer } from '@/lib/consent';
@@ -16,6 +18,12 @@ import { BatteryWarning, Cpu, WifiOff } from 'lucide-react';
 export default function OfficerDeviceHealth() {
   const { devices } = useOfficerArea();
   const live = devices.filter((d) => d.lifecycle === 'activated');
+  const [reporting, setReporting] = useState('all');
+  const [battery, setBattery] = useState('all');
+  const rows = live.filter((device) =>
+    (reporting === 'all' || isSilent(device.lastSeen) === (reporting === 'silent')) &&
+    (battery === 'all' || (batteryState(device.batteryPercent) !== 'ok') === (battery === 'attention')),
+  );
 
   const columns: Column<Device>[] = [
     {
@@ -100,12 +108,30 @@ export default function OfficerDeviceHealth() {
 
       <Card className="mt-5">
         <DataTable
-          rows={live}
+          rows={rows}
           columns={columns}
           getRowId={(d) => d.id}
           searchKeys={['serial']}
+          searchValues={(device) => {
+            const farmer = userById(device.farmerId);
+            return [deviceTypeLabel(device.type), landById(device.landId)?.name, farmer ? visibleFarmer(farmer).name : null];
+          }}
+          toolbar={
+            <>
+              <FilterSelect label="Reporting" value={reporting} onChange={setReporting} options={[
+                { value: 'all', label: 'All' },
+                { value: 'reporting', label: strings.chips.reporting },
+                { value: 'silent', label: 'Not reporting' },
+              ]} />
+              <FilterSelect label={strings.common.battery} value={battery} onChange={setBattery} options={[
+                { value: 'all', label: 'All' },
+                { value: 'ok', label: 'Healthy' },
+                { value: 'attention', label: 'Needs attention' },
+              ]} />
+            </>
+          }
           pageSize={10}
-          emptyTitle="No devices in your area"
+          emptyTitle={live.length ? 'No devices match these filters' : 'No devices in your area'}
         />
       </Card>
     </>

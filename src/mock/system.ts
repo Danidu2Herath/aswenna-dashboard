@@ -56,10 +56,16 @@ export const modelVersions: ModelVersion[] = [
 ];
 
 export const cropTemplates: CropTemplate[] = [
-  { id: 'tpl-paddy', crop: 'paddy', version: '2.1', taskCount: 42, stages: 7, expertReviewed: true, reviewedBy: 'Gangulie Ranawaka', updatedAt: daysAgo(21) },
-  { id: 'tpl-chilli', crop: 'chilli', version: '1.4', taskCount: 35, stages: 6, expertReviewed: true, reviewedBy: 'Gangulie Ranawaka', updatedAt: daysAgo(34) },
-  { id: 'tpl-big-onion', crop: 'big-onion', version: '1.2', taskCount: 31, stages: 6, expertReviewed: false, reviewedBy: null, updatedAt: daysAgo(8) },
-  { id: 'tpl-tomato', crop: 'tomato', version: '1.0', taskCount: 38, stages: 6, expertReviewed: false, reviewedBy: null, updatedAt: daysAgo(3) },
+  { id: 'tpl-paddy', legacyCounts: { stages: 7, tasks: 42 }, cropName: 'Paddy', version: '2.1', status: 'approved', updatedAt: daysAgo(21),
+    submittedAt: null, submittedBy: null, review: { reviewer: 'Gangulie Ranawaka', note: '', at: daysAgo(21) },
+    source: '', stageGuidance: '', taskGuidance: '' },
+  { id: 'tpl-chilli', legacyCounts: { stages: 6, tasks: 35 }, cropName: 'Chilli', version: '1.4', status: 'approved', updatedAt: daysAgo(34),
+    submittedAt: null, submittedBy: null, review: { reviewer: 'Gangulie Ranawaka', note: '', at: daysAgo(34) },
+    source: '', stageGuidance: '', taskGuidance: '' },
+  { id: 'tpl-big-onion', legacyCounts: { stages: 6, tasks: 31 }, cropName: 'Big onion', version: '1.2', status: 'pending', updatedAt: daysAgo(8),
+    submittedAt: daysAgo(8), submittedBy: null, review: null, source: '', stageGuidance: '', taskGuidance: '' },
+  { id: 'tpl-tomato', legacyCounts: { stages: 6, tasks: 38 }, cropName: 'Tomato', version: '1.0', status: 'pending', updatedAt: daysAgo(3),
+    submittedAt: daysAgo(3), submittedBy: null, review: null, source: '', stageGuidance: '', taskGuidance: '' },
 ];
 
 export const broadcasts: Broadcast[] = range(15).map((i) => {

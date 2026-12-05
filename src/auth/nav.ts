@@ -77,6 +77,7 @@ const OFFICER: NavGroup[] = [
       { to: '/officer', label: n.overview, icon: LayoutDashboard, end: true },
       { to: '/officer/plots', label: n.plots, icon: Leaf },
       { to: '/officer/review', label: n.review, icon: ClipboardList },
+      { to: '/officer/crop-templates', label: n.cropReview, icon: Sprout },
     ],
   },
   {

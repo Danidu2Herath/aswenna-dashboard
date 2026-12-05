@@ -22,6 +22,7 @@ interface Props<T> {
   getRowId: (row: T) => string;
   pageSize?: number;
   searchKeys?: (keyof T)[];
+  searchValues?: (row: T) => (string | null | undefined)[];
   onRowClick?: (row: T) => void;
   toolbar?: ReactNode;
   emptyTitle?: string;
@@ -34,6 +35,7 @@ export function DataTable<T>({
   getRowId,
   pageSize = 10,
   searchKeys,
+  searchValues,
   onRowClick,
   toolbar,
   emptyTitle,
@@ -45,12 +47,13 @@ export function DataTable<T>({
   const [page, setPage] = useState(1);
 
   const filtered = useMemo(() => {
-    if (!searchKeys || !query.trim()) return rows;
+    if ((!searchKeys && !searchValues) || !query.trim()) return rows;
     const q = query.trim().toLowerCase();
-    return rows.filter((r) =>
-      searchKeys.some((k) => String(r[k] ?? '').toLowerCase().includes(q)),
+    return rows.filter((row) =>
+      searchKeys?.some((key) => String(row[key] ?? '').toLowerCase().includes(q)) ||
+      searchValues?.(row).some((value) => value?.toLowerCase().includes(q)),
     );
-  }, [rows, searchKeys, query]);
+  }, [rows, searchKeys, searchValues, query]);
 
   const sorted = useMemo(() => {
     if (!sortKey) return filtered;
@@ -83,10 +86,10 @@ export function DataTable<T>({
 
   return (
     <div className="flex flex-col gap-4">
-      {(searchKeys || toolbar) && (
+      {(searchKeys || searchValues || toolbar) && (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2.5">{toolbar}</div>
-          {searchKeys && (
+          {(searchKeys || searchValues) && (
             <SearchInput
               value={query}
               onChange={(v) => {

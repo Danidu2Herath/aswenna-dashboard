@@ -113,6 +113,11 @@ export default function TechnicianDevices() {
           columns={columns}
           getRowId={(d) => d.id}
           searchKeys={['serial']}
+          searchValues={(device) => [
+            deviceTypeLabel(device.type),
+            userById(device.farmerId)?.name,
+            landById(device.landId)?.name,
+          ]}
           pageSize={10}
           onRowClick={(d) => navigate(`/technician/devices/${d.id}`)}
           emptyTitle={strings.technician.devicesEmpty}

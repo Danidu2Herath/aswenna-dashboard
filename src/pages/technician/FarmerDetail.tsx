@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { ArrowLeft, Plus } from 'lucide-react';
 import { PageHeader } from '@/components/layout/PageHeader';
@@ -5,10 +6,14 @@ import { Card, CardHeader } from '@/components/ui/Card';
 import { Chip } from '@/components/ui/Chip';
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
+import { Modal } from '@/components/ui/Modal';
+import { Toast, useToast } from '@/components/ui/Toast';
+import { useRole } from '@/auth/RoleContext';
+import { FarmerAccountForm } from './FarmerAccountForm';
 import { batteryChip, batteryLabel, batteryState, isSilent } from '@/lib/battery';
 import { accountChip, accountLabel, deviceTypeLabel } from '@/lib/device';
 import { formatDate, formatRelative } from '@/lib/format';
-import { areaById, cultivationsForLand, devicesForFarmer, lands, userById } from '@/mock';
+import { areaById, canManageFarmer, cultivationsForLand, devicesForFarmer, lands, setTechnicianFarmerStatus, useStore, userById } from '@/mock';
 import { cropLabel } from '@/lib/labels';
 import { strings } from '@/strings';
 import NotFound from '@/pages/NotFound';
@@ -16,9 +21,27 @@ import NotFound from '@/pages/NotFound';
 export default function TechnicianFarmerDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { user: actor } = useRole();
+  useStore();
+  const toast = useToast();
+  const [editing, setEditing] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const farmer = userById(id ?? null);
 
-  if (!farmer || farmer.role !== 'farmer') return <NotFound />;
+  if (!farmer || !canManageFarmer(actor, farmer)) return <NotFound />;
+  const nextStatus = farmer.status === 'active' ? 'deactivated' : 'active';
+  const statusAction = nextStatus === 'deactivated' ? 'Deactivate' : 'Reactivate';
+
+  function confirmStatus() {
+    if (!farmer) return;
+    const result = setTechnicianFarmerStatus(farmer.id, nextStatus, actor);
+    setError(result);
+    if (!result) {
+      setConfirming(false);
+      toast.show(`${farmer.name}’s account ${nextStatus === 'active' ? 'reactivated' : 'deactivated'}`);
+    }
+  }
 
   const plots = lands.filter((l) => l.farmerId === farmer.id);
   const farmerDevices = devicesForFarmer(farmer.id);
@@ -34,10 +57,12 @@ export default function TechnicianFarmerDetail() {
               <ArrowLeft className="size-4" />
               {strings.common.back}
             </Button>
-            <Button size="sm" onClick={() => navigate('/technician/activate')}>
-              <Plus className="size-4" />
-              {strings.technician.activateTitle}
-            </Button>
+            {farmer.status === 'active' && (
+              <Button size="sm" onClick={() => navigate('/technician/activate')}>
+                <Plus className="size-4" />
+                {strings.technician.activateTitle}
+              </Button>
+            )}
           </>
         }
       />
@@ -54,6 +79,7 @@ export default function TechnicianFarmerDetail() {
           <dl className="mt-5 flex flex-col gap-3 text-sm">
             {[
               ['Phone', farmer.phone],
+              ['Email', farmer.email ?? '—'],
               ['Organisation', farmer.organisation ?? '—'],
               ['Joined', formatDate(farmer.joinedAt)],
               ['Consent', farmer.consentGiven ? 'Given' : strings.officer.consentNotGiven],
@@ -64,6 +90,15 @@ export default function TechnicianFarmerDetail() {
               </div>
             ))}
           </dl>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Button size="sm" variant="light" onClick={() => setEditing(true)}>Edit account</Button>
+            <Button size="sm" variant={nextStatus === 'deactivated' ? 'danger' : 'light'} onClick={() => {
+              setError(null);
+              setConfirming(true);
+            }}>
+              {statusAction} account
+            </Button>
+          </div>
         </Card>
 
         <Card className="xl:col-span-2">
@@ -124,6 +159,25 @@ export default function TechnicianFarmerDetail() {
           )}
         </Card>
       </div>
+      {editing && <FarmerAccountForm farmer={farmer} onClose={() => setEditing(false)} onSaved={(name) => {
+        setEditing(false);
+        toast.show(`${name}’s account updated`);
+      }} />}
+      <Modal open={confirming} onClose={() => setConfirming(false)} title={`${statusAction} farmer account`}
+        footer={
+          <>
+            <Button size="sm" variant="light" onClick={() => setConfirming(false)}>{strings.common.cancel}</Button>
+            <Button size="sm" variant={nextStatus === 'deactivated' ? 'danger' : 'primary'} onClick={confirmStatus}>
+              {statusAction} account
+            </Button>
+          </>
+        }>
+        <p className="text-soft text-sm">
+          {statusAction} {farmer.name}’s account? Their plots, devices, and consent record stay linked.
+        </p>
+        {error && <p role="alert" className="text-danger mt-2 text-sm">{error}</p>}
+      </Modal>
+      <Toast message={toast.message} onDismiss={toast.dismiss} />
     </>
   );
 }

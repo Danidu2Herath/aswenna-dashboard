@@ -177,15 +177,24 @@ export interface PilotKpi {
   trend: number[];
 }
 
-export interface CropTemplate {
-  id: string;
-  crop: Crop;
+export type CropTemplateStatus = 'draft' | 'pending' | 'changes-requested' | 'approved';
+
+export interface CropTemplateInput {
+  cropName: string;
   version: string;
-  taskCount: number;
-  stages: number;
-  expertReviewed: boolean;
-  reviewedBy: string | null;
+  source: string;
+  stageGuidance: string;
+  taskGuidance: string;
+}
+
+export interface CropTemplate extends CropTemplateInput {
+  id: string;
+  status: CropTemplateStatus;
   updatedAt: string;
+  submittedAt: string | null;
+  submittedBy: string | null;
+  legacyCounts?: { stages: number; tasks: number };
+  review: { reviewer: string; note: string; at: string } | null;
 }
 
 export interface ModelVersion {

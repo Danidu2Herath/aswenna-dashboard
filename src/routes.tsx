@@ -28,6 +28,7 @@ import TechActivate from '@/pages/technician/ActivateDevice';
 import OfficerArea from '@/pages/officer/AreaDashboard';
 import OfficerPlots from '@/pages/officer/Plots';
 import OfficerReview from '@/pages/officer/DiagnosisReview';
+import OfficerCropTemplates from '@/pages/officer/CropTemplateReview';
 import OfficerDevices from '@/pages/officer/DeviceHealth';
 import OfficerBroadcasts from '@/pages/officer/Broadcasts';
 import OfficerFarmers from '@/pages/officer/Farmers';
@@ -65,6 +66,7 @@ export function AppRoutes() {
         <Route path="/officer/plots" element={<OfficerPlots />} />
         <Route path="/officer/review" element={<OfficerReview />} />
         <Route path="/officer/review/:id" element={<OfficerReview />} />
+        <Route path="/officer/crop-templates" element={<OfficerCropTemplates />} />
         <Route path="/officer/devices" element={<OfficerDevices />} />
         <Route path="/officer/broadcasts" element={<OfficerBroadcasts />} />
         <Route path="/officer/farmers" element={<OfficerFarmers />} />

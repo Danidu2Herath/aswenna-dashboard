@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { SelectField } from '@/components/ui/Form';
 import { ProgressBar } from '@/components/ui/ProgressBar';
+import { FilterSelect } from '@/components/data/FilterBar';
+import { SearchInput } from '@/components/data/SearchInput';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Toast, useToast } from '@/components/ui/Toast';
 import { DEFAULT_THRESHOLD, needsReview } from '@/lib/diagnosis';
@@ -16,7 +18,7 @@ import { formatRelative } from '@/lib/format';
 import { useRole } from '@/auth/RoleContext';
 import { cultivationsForLand, landById, reviewDiagnosis, useStore, userById } from '@/mock';
 import { useOfficerArea } from './useOfficerArea';
-import { cropLabel } from '@/lib/labels';
+import { cropLabel, cropOptions } from '@/lib/labels';
 import { strings } from '@/strings';
 import { cn } from '@/lib/cn';
 
@@ -27,6 +29,8 @@ export default function OfficerDiagnosisReview() {
   const version = useStore();
   const [changing, setChanging] = useState(false);
   const [newPredicted, setNewPredicted] = useState('');
+  const [query, setQuery] = useState('');
+  const [crop, setCrop] = useState('all');
 
   const queue = useMemo(
     () =>
@@ -36,7 +40,11 @@ export default function OfficerDiagnosisReview() {
   );
 
   const [selectedId, setSelectedId] = useState<string | null>(queue[0]?.id ?? null);
-  const selected = queue.find((d) => d.id === selectedId) ?? queue[0] ?? null;
+  const matches = queue.filter((diagnosis) =>
+    (crop === 'all' || diagnosis.crop === crop) &&
+    `${diagnosis.predicted} ${cropLabel(diagnosis.crop)}`.toLowerCase().includes(query.trim().toLowerCase()),
+  );
+  const selected = matches.find((d) => d.id === selectedId) ?? matches[0] ?? null;
 
   if (queue.length === 0) {
     return (
@@ -63,11 +71,17 @@ export default function OfficerDiagnosisReview() {
 
       <div className="grid gap-5 xl:grid-cols-3">
         <Card className="self-start xl:col-span-1" padded={false}>
-          <div className="p-5 pb-0">
+          <div className="p-5 pb-3">
             <CardHeader title="Queue" subtitle={`Below ${DEFAULT_THRESHOLD.toFixed(2)} confidence`} />
+            <div className="flex flex-wrap gap-2">
+              <SearchInput value={query} onChange={setQuery} label="Search diagnoses" placeholder="Search diagnoses" />
+              <FilterSelect label={strings.common.crop} value={crop} onChange={setCrop}
+                options={[{ value: 'all', label: 'All' }, ...cropOptions]} />
+            </div>
           </div>
+          {matches.length === 0 && <p className="text-soft px-5 pb-4 text-sm">No diagnoses match your search.</p>}
           <ul className="max-h-[560px] overflow-y-auto px-2 pb-2" data-testid="review-queue">
-            {queue.map((d) => (
+            {matches.map((d) => (
               <li key={d.id}>
                 <button
                   data-testid="queue-item"
