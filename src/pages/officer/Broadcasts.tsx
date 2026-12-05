@@ -4,6 +4,8 @@ import { PageHeader } from '@/components/layout/PageHeader';
 import { Card, CardHeader } from '@/components/ui/Card';
 import { Chip } from '@/components/ui/Chip';
 import { Button } from '@/components/ui/Button';
+import { FilterSelect } from '@/components/data/FilterBar';
+import { SearchInput } from '@/components/data/SearchInput';
 import { Toast, useToast } from '@/components/ui/Toast';
 import { formatDateTime } from '@/lib/format';
 import { broadcasts, userById } from '@/mock';
@@ -21,9 +23,15 @@ export default function OfficerBroadcasts() {
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
   const [channel, setChannel] = useState<'app' | 'sms' | 'both'>('both');
+  const [historyChannel, setHistoryChannel] = useState('all');
+  const [query, setQuery] = useState('');
   const toast = useToast();
 
-  const history = broadcasts.filter((b) => b.areaId === area?.id);
+  const history = broadcasts.filter((b) =>
+    b.areaId === area?.id &&
+    (historyChannel === 'all' || b.channel === historyChannel) &&
+    `${b.subject} ${b.body}`.toLowerCase().includes(query.trim().toLowerCase()),
+  );
   const canSend = subject.trim().length > 0 && body.trim().length > 0;
 
   function send() {
@@ -97,6 +105,12 @@ export default function OfficerBroadcasts() {
 
         <Card>
           <CardHeader title="Sent in your area" />
+          <div className="mb-3 flex flex-wrap gap-2">
+            <SearchInput value={query} onChange={setQuery} label="Search sent messages" placeholder="Search messages" />
+            <FilterSelect label="History channel" value={historyChannel} onChange={setHistoryChannel}
+              options={[{ value: 'all', label: 'All' }, ...CHANNELS]} />
+          </div>
+          {history.length === 0 && <p className="text-soft text-sm">No messages match these filters.</p>}
           <ul className="flex flex-col">
             {history.map((b) => (
               <li key={b.id} className="border-card-line/70 border-b py-3.5 last:border-0">

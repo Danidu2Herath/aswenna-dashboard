@@ -3,6 +3,8 @@ import type {
   Area,
   AuditEntry,
   Broadcast,
+  CropTemplate,
+  CropTemplateInput,
   Device,
   DeviceType,
   ReviewStatus,
@@ -13,7 +15,7 @@ import { areas } from './areas';
 import { cultivations, lands } from './lands';
 import { devices } from './devices';
 import { diagnoses } from './diagnoses';
-import { auditEntries, broadcasts } from './system';
+import { auditEntries, broadcasts, cropTemplates } from './system';
 import { farmersOnly, users } from './users';
 
 /**
@@ -102,6 +104,58 @@ export function setUserStatus(id: string, status: User['status'], actor: Actor) 
   user.status = status;
   log(actor, status === 'active' ? 'Reactivated account' : 'Deactivated account', 'account', id, user.name);
   emit();
+}
+
+export type FarmerContact = Pick<UserInput, 'name' | 'phone' | 'email'>;
+
+export function technicianAreas(actor: Actor): Area[] {
+  return actor.role === 'technician' ? areas.filter((area) => area.technicianIds.includes(actor.id)) : [];
+}
+
+export function canManageFarmer(actor: Actor, farmer: User): boolean {
+  return actor.role === 'technician' && farmer.role === 'farmer' && (
+    technicianAreas(actor).some((area) => area.id === farmer.areaId) ||
+    devices.some((device) => device.farmerId === farmer.id && device.installedById === actor.id)
+  );
+}
+
+function validFarmerContact(input: FarmerContact, id?: string) {
+  const digits = (phone: string) => phone.replace(/\D/g, '').replace(/^(?:0094|94|0)(?=\d{9}$)/, '');
+  const phone = input.phone.trim();
+  if (!input.name.trim()) return 'Enter the farmer’s name.';
+  if (!/^\+?[\d\s()-]+$/.test(phone) || digits(phone).length < 9 || digits(phone).length > 15) {
+    return 'Enter a valid phone number, for example +94 77 123 4567.';
+  }
+  if (input.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email)) return 'Enter a valid email address.';
+  if (farmersOnly.some((farmer) => farmer.id !== id && digits(farmer.phone) === digits(phone))) {
+    return 'That phone number is already registered to a farmer.';
+  }
+  return null;
+}
+
+export function addTechnicianFarmer(input: FarmerContact, areaId: string, actor: Actor) {
+  const area = technicianAreas(actor).find((entry) => entry.id === areaId);
+  if (!area) return 'Choose an area assigned to you.';
+  const error = validFarmerContact(input);
+  if (error) return error;
+  addUser({ ...input, role: 'farmer', areaId: area.id, organisation: area.organisation }, actor);
+  return null;
+}
+
+export function updateTechnicianFarmer(id: string, input: FarmerContact, actor: Actor) {
+  const farmer = farmersOnly.find((entry) => entry.id === id);
+  if (!farmer || !canManageFarmer(actor, farmer)) return 'This farmer account is outside your assignments.';
+  const error = validFarmerContact(input, id);
+  if (error) return error;
+  updateUser(id, { name: input.name, phone: input.phone, email: input.email }, actor);
+  return null;
+}
+
+export function setTechnicianFarmerStatus(id: string, status: User['status'], actor: Actor) {
+  const farmer = farmersOnly.find((entry) => entry.id === id);
+  if (!farmer || !canManageFarmer(actor, farmer)) return 'This farmer account is outside your assignments.';
+  if (farmer.status !== status) setUserStatus(id, status, actor);
+  return null;
 }
 
 export function removeUser(id: string, actor: Actor) {
@@ -311,4 +365,74 @@ export function reviewDiagnosis(id: string, status: Exclude<ReviewStatus, 'pendi
   if (predicted) diagnosis.predicted = predicted;
   log(actor, 'Reviewed diagnosis', 'diagnosis', id, predicted ? `Changed to ${predicted}` : status);
   emit();
+}
+
+
+// ─────────────────────────── crop templates ───────────────────────────
+
+export function saveCropTemplate(id: string | null, input: CropTemplateInput, submit: boolean, actor: Actor) {
+  if (actor.role !== 'admin') return 'Only an admin can save a crop template.';
+  const existing = id ? cropTemplates.find((template) => template.id === id) : null;
+  if (id && (!existing || (existing.status !== 'draft' && existing.status !== 'changes-requested'))) {
+    return 'This version is locked. Start a new version to make changes.';
+  }
+
+  const clean = {
+    cropName: input.cropName.trim(),
+    version: input.version.trim(),
+    source: input.source.trim(),
+    stageGuidance: input.stageGuidance.trim(),
+    taskGuidance: input.taskGuidance.trim(),
+  };
+  if (!clean.cropName || !clean.version) return 'Enter a crop name and version.';
+  if (submit && (!clean.source || !clean.stageGuidance || !clean.taskGuidance)) {
+    return 'Enter the source guide, growth stages, and task instructions before submitting for review.';
+  }
+  if (cropTemplates.some((template) =>
+    template.id !== id &&
+    template.cropName.toLowerCase() === clean.cropName.toLowerCase() &&
+    template.version.toLowerCase() === clean.version.toLowerCase(),
+  )) return 'This crop already has that version. Enter a different version.';
+
+  const now = new Date().toISOString();
+  const template: CropTemplate = {
+    id: existing?.id ?? `tpl-${crypto.randomUUID()}`,
+    ...clean,
+    status: submit ? 'pending' : (existing?.status ?? 'draft'),
+    updatedAt: now,
+    submittedAt: submit ? now : (existing?.submittedAt ?? null),
+    submittedBy: submit ? actor.name : (existing?.submittedBy ?? null),
+    review: existing?.review ?? null,
+  };
+  if (existing) Object.assign(existing, template);
+  else cropTemplates.push(template);
+
+  log(actor, submit ? 'Submitted crop template' : 'Saved crop template', 'system', template.id,
+    `${template.cropName} v${template.version}`);
+  emit();
+  return null;
+}
+
+export function reviewCropTemplate(
+  id: string,
+  decision: 'approved' | 'changes-requested',
+  note: string,
+  actor: Actor,
+) {
+  if (actor.role !== 'officer') return 'Only an extension officer can review crop templates.';
+  const template = cropTemplates.find((entry) => entry.id === id);
+  if (!template || template.status !== 'pending') return 'This version is no longer awaiting review.';
+  const feedback = note.trim();
+  if (decision === 'changes-requested' && !feedback) return 'Describe what the admin needs to change.';
+  if (decision === 'approved' && (!template.source || !template.stageGuidance || !template.taskGuidance)) {
+    return 'The source guide, growth stages, and task instructions are required for approval.';
+  }
+  const now = new Date().toISOString();
+  template.status = decision;
+  template.review = { reviewer: actor.name, note: feedback, at: now };
+  template.updatedAt = now;
+  log(actor, decision === 'approved' ? 'Approved crop template' : 'Requested crop template changes',
+    'system', template.id, `${template.cropName} v${template.version}`);
+  emit();
+  return null;
 }

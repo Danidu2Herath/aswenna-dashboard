@@ -110,6 +110,11 @@ export default function OfficerPlots() {
           rows={rows}
           columns={columns}
           getRowId={(c) => c.id}
+          searchValues={(c) => {
+            const land = landById(c.landId);
+            const farmer = userById(land?.farmerId ?? null);
+            return [land?.name, farmer ? visibleFarmer(farmer).name : null, cropLabel(c.crop)];
+          }}
           pageSize={10}
           toolbar={
             <>

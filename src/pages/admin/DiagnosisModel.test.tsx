@@ -42,8 +42,8 @@ function fireChange(input: HTMLInputElement, value: string) {
 describe('Crop templates', () => {
   it('marks templates that have not been expert reviewed', () => {
     renderPage(<AdminCropTemplates />);
-    expect(screen.getAllByText(strings.admin.awaitingExpert).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(strings.admin.reviewed).length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Awaiting review').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Approved').length).toBeGreaterThan(0);
   });
 });
 

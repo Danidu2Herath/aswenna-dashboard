@@ -4,7 +4,7 @@ import { Bell, ChevronDown, LogOut, UserCog } from 'lucide-react';
 import { useRole } from '@/auth/RoleContext';
 import { indexPathFor } from '@/auth/nav';
 import { Avatar } from '@/components/ui/Avatar';
-import { SearchInput } from '@/components/data/SearchInput';
+import { PageSearch } from './PageSearch';
 import { ThemeToggle } from './ThemeToggle';
 import { strings } from '@/strings';
 import type { Role } from '@/types';
@@ -14,7 +14,6 @@ const ROLES: Array<Exclude<Role, 'farmer'>> = ['admin', 'technician', 'officer']
 export function TopBar({ title }: { title: string }) {
   const { user, role, setRole, signOut } = useRole();
   const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState('');
   const navigate = useNavigate();
 
   function switchRole(next: Role) {
@@ -27,7 +26,7 @@ export function TopBar({ title }: { title: string }) {
     <header className="glass-header sticky top-0 z-30 flex items-center gap-4 border-b px-6 py-3.5">
       <h2 className="font-heading flex-1 truncate text-base font-semibold">{title}</h2>
 
-      <SearchInput value={query} onChange={setQuery} className="hidden w-56 lg:block" />
+      <PageSearch key={role} role={role} />
       <ThemeToggle />
 
       <button

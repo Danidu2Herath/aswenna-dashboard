@@ -114,11 +114,21 @@ describe('Admin device inventory', () => {
 });
 
 describe('Admin areas', () => {
+  it('combines district, coverage and text search in the area list', async () => {
+    renderPage(<AdminAreas />);
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Officer coverage' }), 'unassigned');
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'District' }), 'Badulla');
+    expect(screen.getByRole('button', { name: 'Edit Welimada' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit Nochchiyagama' })).not.toBeInTheDocument();
+    await userEvent.type(screen.getByRole('searchbox'), 'no matching area');
+    expect(screen.getByText(strings.common.noResults)).toBeInTheDocument();
+  });
+
   it('adds a new area with several technicians', async () => {
     renderPage(<AdminAreas />);
     await userEvent.click(screen.getByRole('button', { name: 'Add area' }));
     await userEvent.type(screen.getByLabelText('Area name'), 'Kekirawa');
-    await userEvent.type(screen.getByLabelText('District'), 'Anuradhapura');
+    await userEvent.type(within(dialog()).getByLabelText('District'), 'Anuradhapura');
     await userEvent.type(screen.getByLabelText('Farmer organisation'), 'Kekirawa Farmers');
     const techs = within(dialog()).getByRole('group', { name: /Technicians/ });
     const boxes = within(techs).getAllByRole('checkbox');
@@ -133,20 +143,23 @@ describe('Admin areas', () => {
   it('adds and removes technicians on an existing area', async () => {
     renderPage(<AdminAreas />);
     const area = areas.find((a) => a.name === 'Dambulla')!;
-    const before = area.technicianIds.length;
-    const picker = screen.getByLabelText('Add technician to Dambulla');
-    const option = within(picker).getAllByRole('option')[1] as HTMLOptionElement;
-    await userEvent.selectOptions(picker, option.value);
-    expect(area.technicianIds).toHaveLength(before + 1);
+    const before = [...area.technicianIds];
+    const technician = users.find((user) => user.role === 'technician' && user.status === 'active' && !before.includes(user.id))!;
+    await userEvent.click(screen.getByRole('button', { name: 'Edit Dambulla' }));
+    await userEvent.click(within(dialog()).getByRole('checkbox', { name: technician.name }));
+    await userEvent.click(within(dialog()).getByRole('button', { name: strings.common.save }));
+    expect(area.technicianIds).toContain(technician.id);
 
-    await userEvent.click(screen.getAllByRole('button', { name: /Remove .* from Dambulla/ })[0]);
-    expect(area.technicianIds).toHaveLength(before);
+    await userEvent.click(screen.getByRole('button', { name: 'Edit Dambulla' }));
+    await userEvent.click(within(dialog()).getByRole('checkbox', { name: technician.name }));
+    await userEvent.click(within(dialog()).getByRole('button', { name: strings.common.save }));
+    expect(area.technicianIds).toEqual(before);
   });
 
   it('edits an area', async () => {
     renderPage(<AdminAreas />);
     await userEvent.click(screen.getByRole('button', { name: 'Edit Welimada' }));
-    const district = screen.getByLabelText('District');
+    const district = within(dialog()).getByLabelText('District');
     await userEvent.clear(district);
     await userEvent.type(district, 'Badulla North');
     await userEvent.click(within(dialog()).getByRole('button', { name: strings.common.save }));
@@ -155,7 +168,7 @@ describe('Admin areas', () => {
 
   it('shows every farmer in an area and their details', async () => {
     renderPage(<AdminAreas />);
-    // Nochchiyagama is the first area card.
+    // Nochchiyagama is the first area row.
     await userEvent.click(screen.getAllByRole('button', { name: /View farmers/ })[0]);
     const farmer = users.find((u) => u.role === 'farmer' && u.areaId === 'area-anuradhapura')!;
     await userEvent.click(within(dialog()).getByText(farmer.name));

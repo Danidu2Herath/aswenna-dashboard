@@ -34,7 +34,7 @@ describe('Officer farmers', () => {
 
   it('shows a consent-not-given state rather than blank fields', async () => {
     renderPage(<OfficerFarmers />);
-    await userEvent.click(screen.getAllByText(strings.officer.consentNotGiven)[0]);
+    await userEvent.click(within(screen.getByRole('table')).getAllByText(strings.officer.consentNotGiven)[0]);
     const drawer = screen.getByRole('dialog');
     expect(within(drawer).getByText(strings.officer.consentHint)).toBeInTheDocument();
   });

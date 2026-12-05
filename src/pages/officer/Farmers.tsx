@@ -6,6 +6,7 @@ import { Chip } from '@/components/ui/Chip';
 import { Avatar } from '@/components/ui/Avatar';
 import { Drawer } from '@/components/ui/Drawer';
 import { DataTable, type Column } from '@/components/data/DataTable';
+import { FilterSelect } from '@/components/data/FilterBar';
 import { visibleFarmer } from '@/lib/consent';
 import { isFallingBehind, stageLabel } from '@/lib/cultivation';
 import { formatRelative } from '@/lib/format';
@@ -18,6 +19,8 @@ import type { User } from '@/types';
 export default function OfficerFarmers() {
   const { farmers } = useOfficerArea();
   const [selected, setSelected] = useState<User | null>(null);
+  const [consent, setConsent] = useState('all');
+  const rows = farmers.filter((farmer) => consent === 'all' || farmer.consentGiven === (consent === 'given'));
 
   const columns: Column<User>[] = useMemo(
     () => [
@@ -64,7 +67,7 @@ export default function OfficerFarmers() {
         key: 'lastActiveAt',
         header: 'Last active',
         sortable: true,
-        sortValue: (f) => f.lastActiveAt ?? '',
+        sortValue: (f) => f.consentGiven ? (f.lastActiveAt ?? '') : '',
         render: (f) =>
           f.consentGiven ? (
             <span className="text-soft text-xs">{formatRelative(f.lastActiveAt)}</span>
@@ -82,7 +85,16 @@ export default function OfficerFarmers() {
 
       <Card>
         <DataTable
-          rows={farmers}
+          rows={rows}
+          searchValues={(farmer) => {
+            const visible = visibleFarmer(farmer);
+            return [visible.name, visible.phone];
+          }}
+          toolbar={<FilterSelect label="Data sharing" value={consent} onChange={setConsent} options={[
+            { value: 'all', label: 'All' },
+            { value: 'given', label: 'Consent given' },
+            { value: 'withheld', label: strings.officer.consentNotGiven },
+          ]} />}
           columns={columns}
           getRowId={(f) => f.id}
           pageSize={10}

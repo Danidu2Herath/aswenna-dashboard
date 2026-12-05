@@ -8,6 +8,7 @@ import { Toast, useToast } from '@/components/ui/Toast';
 import { CheckPills, SelectField, TextAreaField, TextField } from '@/components/ui/Form';
 import { Chip } from '@/components/ui/Chip';
 import { DataTable, type Column } from '@/components/data/DataTable';
+import { FilterSelect } from '@/components/data/FilterBar';
 import { formatDateTime } from '@/lib/format';
 import { useRole } from '@/auth/RoleContext';
 import { areaById, areas, broadcasts, recipientsFor, sendBroadcast, useStore, userById } from '@/mock';
@@ -34,6 +35,12 @@ export default function AdminBroadcasts() {
   const [channel, setChannel] = useState<Broadcast['channel']>('both');
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
+  const [historyChannel, setHistoryChannel] = useState('all');
+  const [historyArea, setHistoryArea] = useState('any');
+  const history = broadcasts.filter((b) =>
+    (historyChannel === 'all' || b.channel === historyChannel) &&
+    (historyArea === 'any' || b.areaId === historyArea),
+  );
 
   const recipients = recipientsFor(audience, areaId).length;
   const canSend = audience.length > 0 && subject.trim() !== '' && body.trim() !== '' && recipients > 0;
@@ -172,11 +179,25 @@ export default function AdminBroadcasts() {
 
       <Card className="mt-5">
         <DataTable
-          rows={broadcasts}
+          rows={history}
           columns={columns}
           getRowId={(b) => b.id}
-          searchKeys={['subject']}
+          searchKeys={['subject', 'body']}
+          searchValues={(b) => [areaById(b.areaId)?.name, audienceLabel(b), userById(b.sentById)?.name]}
           pageSize={10}
+          toolbar={
+            <>
+              <FilterSelect label="History channel" value={historyChannel} onChange={setHistoryChannel} options={[
+                { value: 'all', label: 'All' },
+                ...Object.entries(CHANNEL_LABEL).map(([value, label]) => ({ value, label })),
+              ]} />
+              <FilterSelect label="History area" value={historyArea} onChange={setHistoryArea} options={[
+                { value: 'any', label: 'Any area' },
+                { value: 'all', label: 'Sent to all areas' },
+                ...areas.map((area) => ({ value: area.id, label: area.name })),
+              ]} />
+            </>
+          }
         />
       </Card>
 
